@@ -1,0 +1,46 @@
+                     Design Compiler (synthetic example log, not a real run)
+                                 DC Ultra (TM)
+Version X-0000.00 for linux64
+
+dc_shell> source -echo script/dc.tcl
+set DESIGN npu_top
+analyze -format verilog { ./rtl/mac_unti.v ./rtl/npu_top.v }
+Running PRESTO HDLC
+Compiling source file ./rtl/npu_top.v
+Error: Cannot find the file './rtl/mac_unti.v'. (VER-41)
+Presto compilation completed successfully.
+elaborate npu_top
+Current design is now 'npu_top'
+Warning: Signal 'dbg_bus' is never used. (EXAMPLE-101)
+read_saif -input ../sim/npu_top.saif -instance tb/u_dut
+Error: Cannot open SAIF file '../sim/npu_top.saif'. (PWR-201)
+compile_ultra
+  Beginning Pass 1 Mapping
+  Mapping Optimizations  (Ultra High effort)
+  Optimization Complete
+Warning: Net 'spare_n' has no loads. (EXAMPLE-102)
+insert_dft
+Error: Design 'npu_top' has no test model. (UIT-453)
+report_qor > reports/qor.rpt
+report_area > reports/area.rpt
+Information: There were 3 error messages during this session. (EXAMPLE-900)
+dc_shell> exit
+Memory usage for this session 512 Mbytes.
+CPU usage for this session 120 seconds ( 0.03 hours ).
+
+Thank you...
+[sim_notify] SIM_NOTIFY_WEBHOOK not set -> printing only
+❌ **[syn_demo/dc] FAIL**  exit=0  time=<t>
+errors=3 (NEW=1 known=2)  warnings=2
+NEW errors:
+  Error: Cannot find the file './rtl/mac_unti.v'. (VER-41)
+```
+report_qor > reports/qor.rpt
+report_area > reports/area.rpt
+Information: There were 3 error messages during this session. (EXAMPLE-900)
+dc_shell> exit
+Memory usage for this session 512 Mbytes.
+CPU usage for this session 120 seconds ( 0.03 hours ).
+
+Thank you...
+```

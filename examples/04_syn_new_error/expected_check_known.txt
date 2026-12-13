@@ -1,0 +1,4 @@
+profile=dc done_marker=yes errors=3  new=1 known=2 warnings=2 -> FAIL
+  NEW  : L10: Error: Cannot find the file './rtl/mac_unti.v'. (VER-41)
+  KNOWN: L16: Error: Cannot open SAIF file '../sim/npu_top.saif'. (PWR-201)
+  KNOWN: L23: Error: Design 'npu_top' has no test model. (UIT-453)

@@ -1,0 +1,20 @@
+Chronologic VCS simulator copyright 1991-2026 (synthetic example log, not a real run)
+Compiler version X-0000.00; Runtime version X-0000.00;  Dec 11 10:05 2026
+UVM_INFO @ 0: reporter [RNTST] Running test npu_mac_test...
+UVM_WARNING @ 800: uvm_test_top.env.agt [CFG] functional coverage disabled
+UVM_INFO @ 1000: uvm_test_top.env.agt [DRV] 64 transactions driven
+UVM_ERROR @ 2400: uvm_test_top.env.sb [SB] mismatch idx=17 exp=0x1a got=0x1b
+UVM_ERROR @ 2600: uvm_test_top.env.sb [SB] mismatch idx=18 exp=0x22 got=0x20
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    3
+UVM_WARNING :    1
+UVM_ERROR :    2
+UVM_FATAL :    0
+$finish called from file "tb_top.sv", line 42.
+$finish at simulation time 3000
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 3000 ns
+CPU Time:      0.430 seconds;       Data structure size:   0.2Mb

@@ -1,0 +1,3 @@
+profile=vcs done_marker=yes errors=2 warnings=1 -> FAIL
+  ERR: L6: UVM_ERROR @ 2400: uvm_test_top.env.sb [SB] mismatch idx=17 exp=0x1a got=0x1b
+  ERR: L7: UVM_ERROR @ 2600: uvm_test_top.env.sb [SB] mismatch idx=18 exp=0x22 got=0x20

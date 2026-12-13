@@ -1,0 +1,9 @@
+# triage excerpt: syn.log profile=dc errors=3, showing first 1 (context +/-3)
+--- error at line 10 ---
+     7   analyze -format verilog { ./rtl/mac_unti.v ./rtl/npu_top.v }
+     8   Running PRESTO HDLC
+     9   Compiling source file ./rtl/npu_top.v
+    10>> Error: Cannot find the file './rtl/mac_unti.v'. (VER-41)
+    11   Presto compilation completed successfully.
+    12   elaborate npu_top
+    13   Current design is now 'npu_top'

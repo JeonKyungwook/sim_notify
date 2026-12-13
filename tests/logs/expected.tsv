@@ -1,0 +1,27 @@
+type	file	expect	errors	opts	source	first_err_line	new_exp
+normal_finish	vcs_uvm_pass.log	SUCCESS	0		synthetic (VCS+UVM format)		
+normal_finish	pass.log	SUCCESS	0		dummy_sim.sh		
+uvm_error	fail.log	FAIL	2		dummy_sim.sh	5	
+uvm_error	tricky.log	FAIL	6		synthetic, HW2 regex probe	15	
+compile_error	vcs_compile_error.log	FAIL	2		synthetic (VCS compile format)	7	
+hang	vcs_hang.log	FAIL	0		synthetic; judged by watch --timeout (exit 124)		
+other_simulator	xcelium_fail.log	FAIL	5		synthetic (Xcelium format)	10	
+exit0_with_errors	dc_real_syn_topo.log	FAIL	11		REAL DC log 2026-09-07 (7,188 lines)	1395	
+exit0_known_benign	dc_real_syn_topo.log	SUCCESS	0	--ignore PWR-201|UIT-453|CMD-015|test model|No model found|CTL model	REAL DC log 09-07 + human-approved ignore list		
+known_only_v25	dc_real_syn_topo.log	SUCCESS	11	--known	REAL DC log 09-07 + known_errors.txt (11 known, 0 NEW)		0
+new_error_v25	dc_real_plus_new_error.log	FAIL	12	--known	REAL DC log 09-07 + 1 planted NEW error (ELAB-366)		1
+exit0_with_errors	dc_real_0930.log	FAIL	12		REAL DC log 2026-09-30 (8,738 lines)	1387	
+new_error_real	dc_real_0930.log	FAIL	12	--known	REAL DC log 09-30: Calibre itk.tcl CMD-015 must be NEW (message-level pattern)		1
+known_only_real	dc_real_1009_normal.log	SUCCESS	11	--known	REAL DC log 2026-10-09 server run (SUCCESS 11/0/11 on phone)		0
+new_error_real	dc_real_1020_ver41.log	FAIL	12	--known	REAL DC log 2026-10-20 server test T4 (RTL filename typo -> VER-41, exit 0)		1
+exit0_with_errors	dc_real_1020_ver41.log	FAIL	12		REAL DC log 10-20 T4 without known list	675	
+known_only_real	dc_real_1020_normal.log	SUCCESS	11	--known	REAL DC log 2026-10-20 server test T5 (normal)		0
+interrupted_early	dc_interrupted_early.log	FAIL	0	--profile dc	reconstructed from T3 attempt-1 terminal (no tool banner); profile must be dc		
+known_only_real	dc_real_1022_n1.log	SUCCESS	11	--known	REAL DC log 2026-10-22 batch N1 (normal)		0
+new_error_real	dc_real_1022_e1_ver41.log	FAIL	12	--known	REAL DC log 10-22 E1: RTL filename typo (topk_heap) -> VER-41		1
+exit0_with_errors	dc_real_1022_e1_ver41.log	FAIL	12		REAL DC log 10-22 E1 without known list	677	
+new_error_real	dc_real_1022_e2_sdc.log	FAIL	15	--known	REAL DC log 10-22 E2: SDC filename typo -> CMD-015 x2 + SDC read errors x2 (CMD-015 must stay NEW)		4
+exit0_with_errors	dc_real_1022_e2_sdc.log	FAIL	15		REAL DC log 10-22 E2 without known list	1387	
+new_error_real	dc_real_1022_e3_syntax.log	FAIL	13	--known	REAL DC log 10-22 E3: RTL syntax error -> VER-294 + VER-518		2
+exit0_with_errors	dc_real_1022_e3_syntax.log	FAIL	13		REAL DC log 10-22 E3 without known list	674	
+known_only_real	dc_real_1022_n2.log	SUCCESS	11	--known	REAL DC log 10-22 batch N2 (normal, after restore)		0

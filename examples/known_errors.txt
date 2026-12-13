@@ -1,0 +1,5 @@
+# known_errors.txt for the examples (synthetic). One regex per line, case-insensitive, '#' starts a comment.
+# Errors matching a line are reported as "known" (understood, tolerated); everything else is "NEW".
+# A human approves each line, at message level, with the reason written next to it.
+PWR-201     # example flow does not generate a SAIF file -> default toggle rate is used
+UIT-453     # example flow does not use DFT (no test model)

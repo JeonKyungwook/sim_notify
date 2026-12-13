@@ -1,0 +1,7 @@
+user_id,round,date,os_browser,server_exp,python_exp,package_version,task,result,time_mmss,observed_values,stuck_point,user_questions,unexpected_result,hint_given,moderator_note,severity,action_id
+U1,1,2026-12-__,,none|some|often,none|some|often,,T1,success|assisted|fail|not_tried,,,,,,,,high|mid|low|none,F__
+U1,1,2026-12-__,,,,,T2,,,"verdict=? errors=? (expect FAIL 5)",,,,,,,
+U1,1,2026-12-__,,,,,T3,,,"verdict=? errors=? new=? known=? (expect FAIL 5 2 3)",,,,,,,
+U1,1,2026-12-__,,,,,T4,,,"pattern=? new=? known=? (expect FAIL 1 4)",,,,,,,
+U1,1,2026-12-__,,,,,T5,,,"check=? runs.csv=? verify=?",,,,,,,
+U1,1,2026-12-__,,,,,T6,,,"received=? http=?",,,,,,,

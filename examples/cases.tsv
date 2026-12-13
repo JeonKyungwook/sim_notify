@@ -1,0 +1,8 @@
+# id	exit	expected_file	command (run from the repository root; "python" = your Python 3.6+)
+01_check_pass	0	01_sim_pass/expected_check.txt	python sim_notify.py check --log examples/01_sim_pass/sim.log
+02_check_fail	0	02_sim_fail/expected_check.txt	python sim_notify.py check --log examples/02_sim_fail/sim.log
+03_check_known	0	03_syn_known_only/expected_check_known.txt	python sim_notify.py check --log examples/03_syn_known_only/syn.log --known examples/known_errors.txt --new-only
+03_check_noknown	0	03_syn_known_only/expected_check_noknown.txt	python sim_notify.py check --log examples/03_syn_known_only/syn.log
+04_check_new	0	04_syn_new_error/expected_check_known.txt	python sim_notify.py check --log examples/04_syn_new_error/syn.log --known examples/known_errors.txt --new-only
+04_triage	0	04_syn_new_error/expected_triage.txt	python sim_notify.py triage --log examples/04_syn_new_error/syn.log --first 1 --context 3
+05_run_print	0	05_run_print_only/expected_run.txt	python sim_notify.py run --name syn_demo --log examples/05_run_print_only/demo.log --known examples/known_errors.txt --new-only -- python examples/fake_sim.py examples/04_syn_new_error/syn.log 0

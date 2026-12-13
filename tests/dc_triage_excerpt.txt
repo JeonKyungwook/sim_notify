@@ -1,0 +1,43 @@
+# triage excerpt: dc_real_syn_topo.log profile=dc error_lines=3 (showing first 3, context +/-6)
+--- error at line 1395 ---
+  1389   1
+  1390   # Include scenario specific SAIF file, if possible, for power analysis.
+  1391   # Otherwise, the default toggle rate of 0.1 will be used for propagating
+  1392   # switching activity.
+  1393   # read_saif -auto_map_names -input ${DESIGN_NAME}.${scenario}.saif -instance < DESIGN_INSTANCE > -verbose
+  1394   read_saif -auto_map_names -input ../SIM/FUNCTION/${DESIGN_NAME}.saif -instance TB_${DESIGN_NAME}/U${DESIGN_NAME} -verbose
+  1395>> Error: Cannot find the SAIF file (../SIM/FUNCTION/filter_topk_top.saif). (PWR-201)
+  1396   0
+  1397   # Set options for worst case setup scenario
+  1398   set_scenario_options -setup true -hold false -leakage_power true  -dynamic_power true
+  1399   1
+  1400   report_scenario_options
+  1401    
+--- error at line 1476 ---
+  1470   1
+  1471   # Include scenario specific SAIF file, if possible, for power analysis.
+  1472   # Otherwise, the default toggle rate of 0.1 will be used for propagating
+  1473   # switching activity.
+  1474   # read_saif -auto_map_names -input ${DESIGN_NAME}.${scenario}.saif -instance < DESIGN_INSTANCE > -verbose
+  1475   read_saif -auto_map_names -input ../SIM/FUNCTION/${DESIGN_NAME}.saif -instance TB_${DESIGN_NAME}/U${DESIGN_NAME} -verbose
+  1476>> Error: Cannot find the SAIF file (../SIM/FUNCTION/filter_topk_top.saif). (PWR-201)
+  1477   0
+  1478   # Set options for worst case setup scenario
+  1479   set_scenario_options -setup true -hold false -leakage_power true -dynamic_power true
+  1480   1
+  1481   report_scenario_options
+  1482    
+--- error at line 6899 ---
+  6893   
+  6894   optimize_netlist -area
+  6895   }
+  6896   Warning: File 'filter_topk_top.dft_signal_defs.tcl' was not found in search path. (CMD-030)
+  6897   RM-Info: Sourcing script file 
+  6898   
+  6899>> Error: could not open script file "filter_topk_top.dft_signal_defs.tcl" (CMD-015)
+  6900   #################################################################################
+  6901   # Write Out Final Design and Reports
+  6902   #
+  6903   #        .ddc:   Recommended binary format used for subsequent Design Compiler sessions
+  6904   #    Milkyway:   Recommended binary format for IC Compiler
+  6905   #        .v  :   Verilog netlist for ASCII flow (Formality, PrimeTime, VCS)

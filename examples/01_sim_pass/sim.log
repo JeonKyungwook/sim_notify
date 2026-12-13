@@ -1,0 +1,19 @@
+Chronologic VCS simulator copyright 1991-2026 (synthetic example log, not a real run)
+Compiler version X-0000.00; Runtime version X-0000.00;  Dec 11 10:00 2026
+UVM_INFO @ 0: reporter [RNTST] Running test npu_smoke_test...
+UVM_INFO @ 1000: uvm_test_top.env.agt [DRV] 128 transactions driven
+UVM_INFO @ 4800: uvm_test_top.env.sb [SB] 128 transactions compared, 0 mismatches
+UVM_INFO @ 5000: uvm_test_top [TEST] no errors detected, test passed
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    4
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+$finish called from file "tb_top.sv", line 42.
+$finish at simulation time 5000
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 5000 ns
+CPU Time:      0.510 seconds;       Data structure size:   0.2Mb

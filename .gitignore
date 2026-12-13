@@ -1,0 +1,11 @@
+runs.csv
+pending_notify.json
+synth_logs/
+*.ntfy*
+.ntfy_webhook*
+__pycache__/
+*.pyc
+.env
+dist/
+.release_forbidden
+.bkit/

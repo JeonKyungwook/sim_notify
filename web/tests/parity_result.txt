@@ -1,0 +1,35 @@
+# sim_notify web parity test  2026-12-13T10:09:52.889Z
+# python: Python 3.14.4 | node: v24.15.0
+# JS = web/judge.js  vs  CLI = sim_notify.py check/triage/verify
+
+OK    judge.js DEFAULT_KNOWN == samples/known_errors.txt
+
+## 1. web/samples (manifest) x 4 modes
+OK    samples/pass.log               profile=vcs done=yes errors=0 new=0 known=0 warn=1 first=- | known+new-only:SUCCESS known:SUCCESS no-known+new-only:SUCCESS no-known:SUCCESS
+OK    samples/vcs_uvm_pass.log       profile=vcs done=yes errors=0 new=0 known=0 warn=1 first=- | known+new-only:SUCCESS known:SUCCESS no-known+new-only:SUCCESS no-known:SUCCESS
+OK    samples/fail.log               profile=vcs done=yes errors=2 new=2 known=0 warn=1 first=5 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/tricky.log             profile=vcs done=yes errors=6 new=6 known=0 warn=2 first=15 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/vcs_compile_error.log  profile=vcs done=no errors=2 new=2 known=0 warn=0 first=7 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/vcs_hang.log           profile=vcs done=no errors=0 new=0 known=0 warn=0 first=- | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/xcelium_fail.log       profile=xcelium done=yes errors=5 new=5 known=0 warn=0 first=10 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/dc_synth_known_only.log profile=dc done=yes errors=4 new=0 known=4 warn=3 first=15 | known+new-only:SUCCESS known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/dc_synth_new_error.log profile=dc done=yes errors=6 new=2 known=4 warn=3 first=15 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    samples/dc_interrupted_early.log profile=dc done=no errors=0 new=0 known=0 warn=0 first=- | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+
+## 2. tests/logs/*.log (whatever is present locally) x 4 modes, profile auto
+OK    tests/logs/dc_interrupted_early.log profile=vcs done=no errors=0 new=0 known=0 warn=0 first=- | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/dc_real_plus_new_error.log profile=dc done=yes errors=12 new=1 known=11 warn=38 first=1395 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/dc_real_syn_topo.log profile=dc done=yes errors=11 new=0 known=11 warn=38 first=1395 | known+new-only:SUCCESS known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/fail.log            profile=vcs done=yes errors=2 new=2 known=0 warn=1 first=5 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/pass.log            profile=vcs done=yes errors=0 new=0 known=0 warn=1 first=- | known+new-only:SUCCESS known:SUCCESS no-known+new-only:SUCCESS no-known:SUCCESS
+OK    tests/logs/tricky.log          profile=vcs done=yes errors=6 new=6 known=0 warn=2 first=15 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/vcs_compile_error.log profile=vcs done=no errors=2 new=2 known=0 warn=0 first=7 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/vcs_hang.log        profile=vcs done=no errors=0 new=0 known=0 warn=0 first=- | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/vcs_uvm_pass.log    profile=vcs done=yes errors=0 new=0 known=0 warn=1 first=- | known+new-only:SUCCESS known:SUCCESS no-known+new-only:SUCCESS no-known:SUCCESS
+OK    tests/logs/xcelium_fail.log    profile=xcelium done=yes errors=5 new=5 known=0 warn=0 first=10 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+
+## 3. verify --runs (problem count)
+OK    samples/runs_example.csv       CLI rows=8 problems=0 | JS rows=8 problems=0
+OK    samples/runs_with_problems.csv CLI rows=4 problems=3 | JS rows=4 problems=3
+
+mismatches: 0

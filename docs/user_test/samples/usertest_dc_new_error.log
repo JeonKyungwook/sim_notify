@@ -1,0 +1,40 @@
+                       Design Compiler Graphical
+                            DC Ultra (TM)
+                             DFTMAX (TM)
+
+        SYNTHETIC LOG FOR USER TEST - no real design, path, library or account names.
+        Version 2099.09 (synthetic)
+
+dc_shell-topo> source script/dc.tcl
+Information: Reading design list from script/design_list.tcl
+Loading db file 'demo_std_cell.db'
+Information: Using operating condition 'TT_1P00V_25C'.
+analyze -format verilog { rtl/demo_top.v rtl/demo_fifo.v rtl/demo_topk_heap.v }
+Running PRESTO HDLC
+Compiling source file rtl/demo_top.v
+Compiling source file rtl/demo_fifo.v
+Error: Can't find file 'rtl/demo_topk_heap.v'. (VER-41)
+Presto compilation completed successfully.
+elaborate demo_top
+Information: Building the design 'demo_fifo'. (HDL-193)
+Warning: Design 'demo_top' has '1' unresolved references. (LINK-5)
+Information: Reading SAIF for power analysis.
+Error: Cannot find the SAIF file (../SIM/FUNCTION/demo_top.saif). (PWR-201)
+Information: Default switching activity will be used. (PWR-202)
+compile_ultra -no_autoungroup
+Information: Starting optimization ...
+Warning: The trip points for the library named demo_std_cell differ from those in the library named demo_io. (TIM-164)
+Information: Optimization completed.
+Information: Loading power intent ...
+Error: Unable to open UPF file 'upf/demo_top.upf'. (UPF-401)
+Information: This flow does not use UPF; continuing without power intent.
+source -echo -verbose script/dft.tcl
+Error: could not open script file "demo_top.dft_signal_defs.tcl" (CMD-015)
+Error: Design 'demo_top' has no test model. (UIT-453)
+Information: Writing netlist 'outputs/demo_top.mapped.v'
+report_qor > reports/demo_top.qor.rpt
+report_timing > reports/demo_top.timing.rpt
+Information: Script ended. 0 error messages from Tcl echo are not counted.
+dc_shell-topo> exit
+
+Thank you...

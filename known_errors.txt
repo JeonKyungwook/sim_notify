@@ -1,0 +1,8 @@
+# known_errors.txt - human-approved list (one regex per line, case-insensitive).
+# Errors matching a line are reported as "known" (understood, tolerated), everything else as "NEW".
+# Approved 2026-10-09 from SYN_topo real DC logs 9/7 and 9/30:
+PWR-201            # SAIF file not found -> power analysis uses default toggle rate; no SAIF generated in this flow yet
+UIT-453            # Design has no test model -> DFT/ScanDEF not used in this flow
+dft_signal_defs.*CMD-015   # dft_signal_defs.tcl not present -> DFT not used (fixed 10/09: filename comes BEFORE the code in the log)
+CTL model attached         # same DFT reason
+No model found on design   # same DFT reason

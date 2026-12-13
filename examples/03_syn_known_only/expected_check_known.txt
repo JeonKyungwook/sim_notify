@@ -1,0 +1,3 @@
+profile=dc done_marker=yes errors=2  new=0 known=2 warnings=2 -> SUCCESS
+  KNOWN: L16: Error: Cannot open SAIF file '../sim/npu_top.saif'. (PWR-201)
+  KNOWN: L23: Error: Design 'npu_top' has no test model. (UIT-453)
