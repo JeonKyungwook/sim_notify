@@ -1,4 +1,4 @@
-# sim_notify web parity test  2026-12-16T07:27:50.261Z
+# sim_notify web parity test  2026-12-16T08:50:54.381Z
 # python: Python 3.14.4 | node: v24.15.0
 # JS = web/judge.js  vs  CLI = sim_notify.py check/triage/verify
 

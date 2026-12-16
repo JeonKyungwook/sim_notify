@@ -1,4 +1,4 @@
-# sim_notify web smoke test  2026-12-16T07:27:06.843Z  browser: chrome.exe
+# sim_notify web smoke test  2026-12-16T08:51:12.948Z  browser: chrome.exe
 PASS  1 start tab shown by default
 PASS  1 hero has the two entry buttons
 PASS  1 v3.2 F01: first screen says no synthesis needed and shows 3 numbered steps
@@ -61,6 +61,13 @@ PASS  5c v3.3 F11: [+ known] opens a confirm panel with a risk level, nothing ad
 PASS  5c v3.2 F07: one click adds a message-level line and re-judges (NEW 3 -> 2)  — FAIL 목록에 없는 NEW 에러가 있습니다. NEW 2줄 때문에 FAIL 입니다. known 2줄은 무해로 승인돼 판정에서 빠졌습니다. 첫 NEW 줄: L22 NEW 줄만 보기 dc 프로파일 (자동 감지) 있음 완료 마커 4 errors 2 / 2 NEW / known 3 warnin
 PASS  5c v3.2 F07: confirmation says it is not saved yet
       screenshot web/tests/screens/05d_known_added_from_result.png
+PASS  5d v3.4 F12: add box says NEW 0 is not the goal
+PASS  5d v3.4 F12: cascade error after a NEW root cause is blocked (no add button, root-cause button)  — block|false|true
+      screenshot web/tests/screens/05e_cascade_blocked.png
+PASS  5d v3.4 F12: [근본 원인 줄 보기] filters to VER-294
+PASS  5d v3.4 F12: second kind shows '이미 1종류를 추가' warning
+PASS  5d v3.4 F12: after 2 kinds the result counts them and repeats the goal
+PASS  5d v3.4 F12: root cause still NEW -> verdict stays FAIL
 PASS  6 runs.csv sample: verify 0 problems, matches CLI
 PASS  6 runs table has 8 rows
       screenshot web/tests/screens/05_runs_desktop.png
@@ -75,7 +82,7 @@ PASS  8 tab feedback shown
 PASS  8 tab live shown
       screenshot web/tests/screens/08_download_desktop.png
 PASS  8 sample file links listed
-PASS  8 download tab: ZIP shows v3.3 (2026-12-16), no '준비 중' (V02)
+PASS  8 download tab: ZIP shows v3.4 (2026-12-16), no '준비 중' (V02)
 PASS  8 v3.2 F04: download tab warns about the nested folder after unzip
 PASS  8 download step 3 says python on Windows, python3 on the server (V12)
 PASS  8 GitHub repo link present

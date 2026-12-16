@@ -147,6 +147,31 @@ async function main() {
     check("5c v3.2 F07: confirmation says it is not saved yet", (await text("#knownInfo")).includes("known 목록에 1줄 추가") && (await text("#knownInfo")).includes("저장 전"));
     await shot("05d_known_added_from_result.png");
     await nav("#known"); await ev(`document.getElementById('resetKnown').click()`);
+    // 5d. v3.4 F12 (user test 3): root cause still NEW -> cascade errors cannot be added; several adds -> warning
+    { const base = fs.readFileSync(path.join(__dirname, "..", "samples", "dc_synth_known_only.log"), "utf8").split("\n");
+      const at = base.findIndex(l => l.startsWith("Warning: Design 'npu_top' has '3' unresolved"));
+      const ins = ["Error: rtl/npu_top.v:12: Syntax error at or near token 'endmodule'. (VER-294)",
+                   "Error: Current design is not defined. (UID-4)", "Error: Current design is not defined. (UID-4)", "Error: Current design is not defined. (UID-4)",
+                   "Error: Scan chain 'sc0' is not defined for design 'npu_top'. (TEST-1)", "Error: Cannot read SAIF file 'npu_top.saif'. (PWR-999)"];
+      const flog = path.join(os.tmpdir(), "simnotify_f12_synth.log");
+      fs.writeFileSync(flog, [...base.slice(0, at + 1), ...ins, ...base.slice(at + 1)].join("\n"));
+      await nav("#try"); const d2 = await send("DOM.getDocument"); const q2 = await send("DOM.querySelector", { nodeId: d2.root.nodeId, selector: "#logFile" });
+      await send("DOM.setFileInputFiles", { nodeId: q2.nodeId, files: [flog] });
+      await waitFor(`document.getElementById('resultTitle').textContent.includes('simnotify_f12_synth')`); await sleep(200);
+      check("5d v3.4 F12: add box says NEW 0 is not the goal", (await text("#addGoal")).includes("NEW 를 0 으로 만드는 것이"));
+      await ev(`document.querySelector('#addButtons button[data-add="UID-4"]').click()`); await sleep(150);
+      const blk = await ev(`(()=>{const p=document.querySelector('#addPanel [data-risk]'); return (p?p.dataset.risk:'')+'|'+!!document.getElementById('addConfirm')+'|'+!!document.getElementById('addShowRoot');})()`);
+      check("5d v3.4 F12: cascade error after a NEW root cause is blocked (no add button, root-cause button)", blk === "block|false|true", blk);
+      await ev(`document.getElementById('addPanel').scrollIntoView()`); await shot("05e_cascade_blocked.png", false);
+      await ev(`document.getElementById('addShowRoot').click()`); await sleep(150);
+      check("5d v3.4 F12: [근본 원인 줄 보기] filters to VER-294", (await text("#filterInfo")).includes("VER-294"));
+      for (const c of ["TEST-1", "PWR-999"]) { await ev(`document.querySelector('#addButtons button[data-add="${c}"]').click()`); await sleep(120);
+        if (c === "TEST-1") { await ev(`document.getElementById('addConfirm').click()`); await sleep(200); } }
+      check("5d v3.4 F12: second kind shows '이미 1종류를 추가' warning", (await text("#addPanel")).includes("이미 1종류"));
+      await ev(`document.getElementById('addConfirm').click()`); await sleep(200);
+      check("5d v3.4 F12: after 2 kinds the result counts them and repeats the goal", (await text("#knownInfo")).includes("추가한 종류: 2개"));
+      check("5d v3.4 F12: root cause still NEW -> verdict stays FAIL", (await text(".verdict-big")) === "FAIL");
+      await nav("#known"); await ev(`document.getElementById('resetKnown').click()`); }
     // 6. runs dashboard
     await nav("#runs"); await ev(`document.getElementById('demoCsv').click()`);
     check("6 runs.csv sample: verify 0 problems, matches CLI", await waitFor(`document.getElementById('verifyOut').textContent.includes('0 problem') && document.getElementById('csvExpect').textContent.includes('✔')`));
@@ -164,7 +189,7 @@ async function main() {
     for (const t of ["download", "caution", "feedback", "live"]) { await nav("#" + t); check("8 tab " + t + " shown", await ev(visible("#tab-" + t))); }
     await nav("#download"); await shot("08_download_desktop.png");
     check("8 sample file links listed", (await ev(`document.querySelectorAll('#sampleFiles a').length`)) === 13);
-    check("8 download tab: ZIP shows v3.3 (2026-12-16), no '준비 중' (V02)", await ev(`(()=>{const t=document.getElementById('tab-download').textContent; return t.includes('v3.3 (2026-12-16)') && !t.includes('준비 중') && document.getElementById('zipLink').href.endsWith('/v3.3/sim_notify_v3.3.zip');})()`));
+    check("8 download tab: ZIP shows v3.4 (2026-12-16), no '준비 중' (V02)", await ev(`(()=>{const t=document.getElementById('tab-download').textContent; return t.includes('v3.4 (2026-12-16)') && !t.includes('준비 중') && document.getElementById('zipLink').href.endsWith('/v3.4/sim_notify_v3.4.zip');})()`));
     check("8 v3.2 F04: download tab warns about the nested folder after unzip", await ev(`document.getElementById('tab-download').textContent.includes('한 번 더 생길 수 있습니다')`));
     check("8 download step 3 says python on Windows, python3 on the server (V12)", await ev(`(()=>{const t=document.getElementById('pyNote').textContent; return t.includes('Windows') && t.includes('python3');})()`));
     check("8 GitHub repo link present", await ev(`!!document.querySelector('a[href="https://github.com/JeonKyungwook/sim_notify"]')`));

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""sim_notify: simulation-finished notifier (stdlib only, Python 3.6+). ASCII-only source. v3.3 (2026-12, package).
+"""sim_notify: simulation-finished notifier (stdlib only, Python 3.6+). ASCII-only source. v3.4 (2026-12, package).
 
   run   : python3 sim_notify.py run   --name npu_sim --log sim.log [--profile vcs] -- make sim
   watch : python3 sim_notify.py watch --name npu_sim --log sim.log [--pid 1234]
@@ -12,6 +12,7 @@
           run mode infers the profile from the command name when the log has no tool banner yet
   v3.0  : --version; Windows-safe console output (non-encodable chars -> '?'), logs/lists/CSV read as UTF-8
   v3.3  : user-test round 2: web-only changes (known-list confirm panel, list warning, feed label). CLI unchanged.
+  v3.4  : user-test round 3: web-only (cascade errors cannot be added while the root cause is NEW; multi-add warning). CLI unchanged.
   v3.2  : user-test round 1: when SIM_NOTIFY_WEBHOOK is unset, say that nothing was sent and how to set it
           (Linux/macOS export, Windows PowerShell $env:, cmd set). Judging rules unchanged.
   v3.1  : check prints the log line number of each error (L664:); triage header shows total vs shown;
@@ -27,7 +28,7 @@ HTTPS certs: system CA bundle is auto-detected; override with SSL_CERT_FILE=<pat
 """
 import argparse, hashlib, io, json, os, re, ssl, subprocess, sys, time, urllib.request, collections
 
-VERSION = "3.3.0"
+VERSION = "3.4.0"
 ENC = dict(encoding="utf-8", errors="replace")   # v3.0: same decoding on every OS (Windows default is cp949); regexes are ASCII
 
 # ---- simulator profiles (v2: per-simulator markers; UVM summary lines and 'no error' are NOT errors) ----
