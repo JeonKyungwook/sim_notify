@@ -1,4 +1,4 @@
-# sim_notify web smoke test  2026-12-16T06:21:45.936Z  browser: chrome.exe
+# sim_notify web smoke test  2026-12-16T07:27:06.843Z  browser: chrome.exe
 PASS  1 start tab shown by default
 PASS  1 hero has the two entry buttons
 PASS  1 v3.2 F01: first screen says no synthesis needed and shows 3 numbered steps
@@ -55,6 +55,9 @@ PASS  5b re-judged with the loaded list: dc_synth_known_only -> NEW 3 / known 1 
 PASS  5c v3.2 F08: result says the list is changed and not saved
 PASS  5c v3.2 F03: why line names NEW 3 and known 1
 PASS  5c v3.2 F07: '+ known' buttons shown for NEW codes  — 3 buttons
+PASS  5c v3.3 F10: non-default list is shown in a yellow warning box with a reset button
+PASS  5c v3.3 F11: [+ known] opens a confirm panel with a risk level, nothing added yet  — risk=ok
+      screenshot web/tests/screens/05d0_add_confirm_panel.png
 PASS  5c v3.2 F07: one click adds a message-level line and re-judges (NEW 3 -> 2)  — FAIL 목록에 없는 NEW 에러가 있습니다. NEW 2줄 때문에 FAIL 입니다. known 2줄은 무해로 승인돼 판정에서 빠졌습니다. 첫 NEW 줄: L22 NEW 줄만 보기 dc 프로파일 (자동 감지) 있음 완료 마커 4 errors 2 / 2 NEW / known 3 warnin
 PASS  5c v3.2 F07: confirmation says it is not saved yet
       screenshot web/tests/screens/05d_known_added_from_result.png
@@ -72,12 +75,13 @@ PASS  8 tab feedback shown
 PASS  8 tab live shown
       screenshot web/tests/screens/08_download_desktop.png
 PASS  8 sample file links listed
-PASS  8 download tab: ZIP shows v3.2 (2026-12-16), no '준비 중' (V02)
+PASS  8 download tab: ZIP shows v3.3 (2026-12-16), no '준비 중' (V02)
 PASS  8 v3.2 F04: download tab warns about the nested folder after unzip
 PASS  8 download step 3 says python on Windows, python3 on the server (V12)
 PASS  8 GitHub repo link present
 PASS  8 sample download URL served
 PASS  8 live: empty topic gives a message (no network)
+PASS  8 v3.3 F09: live tab says the cards are delivered alerts and SUCCESS/FAIL is the log verdict
 PASS  8 v3.2 F06: live tab says the topic here is for receiving and shows PowerShell/export commands
 PASS  8 feedback copy gives confirmation
 PASS  8 survey placeholder explains it is not ready

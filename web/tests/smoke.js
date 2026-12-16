@@ -134,9 +134,14 @@ async function main() {
     // v3.2: user-test T4 flow (start list loaded -> add one harmless NEW error from the result -> re-judged)
     check("5c v3.2 F08: result says the list is changed and not saved", (await text("#knownInfo")).includes("아직 저장 안 한 목록"));
     check("5c v3.2 F03: why line names NEW 3 and known 1", (await text("#judge .why")).includes("NEW 3줄") && (await text("#judge .why")).includes("known 1줄"));
-    const addBtns = await ev(`document.querySelectorAll('#codeSummary button[data-add]').length`);
+    const addBtns = await ev(`document.querySelectorAll('#addButtons button[data-add]').length`);
     check("5c v3.2 F07: '+ known' buttons shown for NEW codes", addBtns >= 1, addBtns + " buttons");
-    await ev(`document.querySelector('#codeSummary button[data-add]').click()`); await sleep(200);
+    check("5c v3.3 F10: non-default list is shown in a yellow warning box with a reset button", await ev(`!!document.querySelector('#knownInfo .kiwarn') && !!document.getElementById('kiReset')`));
+    await ev(`document.querySelector('#addButtons button[data-add]').click()`); await sleep(200);
+    const risk = await ev(`(document.querySelector('#addPanel [data-risk]')||{}).dataset ? document.querySelector('#addPanel [data-risk]').dataset.risk : ''`);
+    check("5c v3.3 F11: [+ known] opens a confirm panel with a risk level, nothing added yet", ["danger","warn","ok","info"].includes(risk) && !(await ev(`document.getElementById('known').value.includes('# web: approved')`)), "risk=" + risk);
+    await ev(`document.getElementById('addPanel').scrollIntoView()`); await shot("05d0_add_confirm_panel.png", false);
+    await ev(`document.getElementById('addConfirm').click()`); await sleep(200);
     const rj2 = await ev(`document.getElementById("judge").innerText.split(String.fromCharCode(10)).join(" ")`);
     check("5c v3.2 F07: one click adds a message-level line and re-judges (NEW 3 -> 2)", rj2.includes("2 / 2") && (await ev(`document.getElementById('known').value.includes('# web: approved')`)), rj2.slice(0,160));
     check("5c v3.2 F07: confirmation says it is not saved yet", (await text("#knownInfo")).includes("known 목록에 1줄 추가") && (await text("#knownInfo")).includes("저장 전"));
@@ -159,13 +164,14 @@ async function main() {
     for (const t of ["download", "caution", "feedback", "live"]) { await nav("#" + t); check("8 tab " + t + " shown", await ev(visible("#tab-" + t))); }
     await nav("#download"); await shot("08_download_desktop.png");
     check("8 sample file links listed", (await ev(`document.querySelectorAll('#sampleFiles a').length`)) === 13);
-    check("8 download tab: ZIP shows v3.2 (2026-12-16), no '준비 중' (V02)", await ev(`(()=>{const t=document.getElementById('tab-download').textContent; return t.includes('v3.2 (2026-12-16)') && !t.includes('준비 중') && document.getElementById('zipLink').href.endsWith('/v3.2/sim_notify_v3.2.zip');})()`));
+    check("8 download tab: ZIP shows v3.3 (2026-12-16), no '준비 중' (V02)", await ev(`(()=>{const t=document.getElementById('tab-download').textContent; return t.includes('v3.3 (2026-12-16)') && !t.includes('준비 중') && document.getElementById('zipLink').href.endsWith('/v3.3/sim_notify_v3.3.zip');})()`));
     check("8 v3.2 F04: download tab warns about the nested folder after unzip", await ev(`document.getElementById('tab-download').textContent.includes('한 번 더 생길 수 있습니다')`));
     check("8 download step 3 says python on Windows, python3 on the server (V12)", await ev(`(()=>{const t=document.getElementById('pyNote').textContent; return t.includes('Windows') && t.includes('python3');})()`));
     check("8 GitHub repo link present", await ev(`!!document.querySelector('a[href="https://github.com/JeonKyungwook/sim_notify"]')`));
     const sf = await ev(`fetch('samples/known_errors.txt').then(r=>r.status)`); check("8 sample download URL served", sf === 200);
     await nav("#live"); await ev(`document.getElementById('subBtn').click()`);
     check("8 live: empty topic gives a message (no network)", (await text("#subState")).includes("토픽 이름"));
+    check("8 v3.3 F09: live tab says the cards are delivered alerts and SUCCESS/FAIL is the log verdict", (await text("#feedNote")).includes("전송에 성공한") && (await text("#feedNote")).includes("로그 판정 결과"));
     check("8 v3.2 F06: live tab says the topic here is for receiving and shows PowerShell/export commands", await ev(`(()=>{const t=document.getElementById('tab-live').textContent; return t.includes('받기') && t.includes('$env:SIM_NOTIFY_WEBHOOK') && t.includes('export SIM_NOTIFY_WEBHOOK');})()`));
     await nav("#feedback"); await ev(`document.getElementById('fbStuck').value='test'; document.getElementById('fbCopy').click()`);
     check("8 feedback copy gives confirmation", (await text("#fbMsg")).includes("복사"));
