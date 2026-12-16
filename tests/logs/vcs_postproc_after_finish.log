@@ -1,0 +1,48 @@
+Chronologic VCS simulator copyright 1991-2026 (synthetic log, not a real run)
+Compiler version X-0000.00; Runtime version X-0000.00;  Dec 16 11:00 2026
+UVM_INFO @ 0: reporter [RNTST] Running test npu_mac_test...
+UVM_INFO @ 1000: uvm_test_top.env.agt [DRV] 64 transactions driven
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    2
+UVM_WARNING :    0
+UVM_ERROR :    0
+UVM_FATAL :    0
+$finish called from file "tb_top.sv", line 42.
+$finish at simulation time 3000
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 3000 ns
+## post-processing (make sim -> urg coverage report), printed after the simulator finished
+urg: merging coverage db part 01/30 ... ok
+urg: merging coverage db part 02/30 ... ok
+urg: merging coverage db part 03/30 ... ok
+urg: merging coverage db part 04/30 ... ok
+urg: merging coverage db part 05/30 ... ok
+urg: merging coverage db part 06/30 ... ok
+urg: merging coverage db part 07/30 ... ok
+urg: merging coverage db part 08/30 ... ok
+urg: merging coverage db part 09/30 ... ok
+urg: merging coverage db part 10/30 ... ok
+urg: merging coverage db part 11/30 ... ok
+urg: merging coverage db part 12/30 ... ok
+urg: merging coverage db part 13/30 ... ok
+urg: merging coverage db part 14/30 ... ok
+urg: merging coverage db part 15/30 ... ok
+urg: merging coverage db part 16/30 ... ok
+urg: merging coverage db part 17/30 ... ok
+urg: merging coverage db part 18/30 ... ok
+urg: merging coverage db part 19/30 ... ok
+urg: merging coverage db part 20/30 ... ok
+urg: merging coverage db part 21/30 ... ok
+urg: merging coverage db part 22/30 ... ok
+urg: merging coverage db part 23/30 ... ok
+urg: merging coverage db part 24/30 ... ok
+urg: merging coverage db part 25/30 ... ok
+urg: merging coverage db part 26/30 ... ok
+urg: merging coverage db part 27/30 ... ok
+urg: merging coverage db part 28/30 ... ok
+urg: merging coverage db part 29/30 ... ok
+urg: merging coverage db part 30/30 ... ok
+urg: report written to ./urgReport (line 87.5%, toggle 71.2%)

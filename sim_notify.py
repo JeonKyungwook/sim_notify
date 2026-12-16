@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""sim_notify: simulation-finished notifier (stdlib only, Python 3.6+). ASCII-only source. v3.4 (2026-12, package).
+"""sim_notify: simulation-finished notifier (stdlib only, Python 3.6+). ASCII-only source. v3.5 (2026-12, package).
 
   run   : python3 sim_notify.py run   --name npu_sim --log sim.log [--profile vcs] -- make sim
   watch : python3 sim_notify.py watch --name npu_sim --log sim.log [--pid 1234]
@@ -13,6 +13,11 @@
   v3.0  : --version; Windows-safe console output (non-encodable chars -> '?'), logs/lists/CSV read as UTF-8
   v3.3  : user-test round 2: web-only changes (known-list confirm panel, list warning, feed label). CLI unchanged.
   v3.4  : user-test round 3: web-only (cascade errors cannot be added while the root cause is NEW; multi-add warning). CLI unchanged.
+  v3.5  : professor feedback (midterm, HW5): UVM_ERROR/UVM_FATAL summary count != matched UVM error lines -> the difference is
+          UNCLASSIFIED (counted as NEW) and SUCCESS is blocked; the done marker is searched in the whole log, not only the
+          last 20 lines; verify checks value ranges (status, counts >= 0, exit code, elapsed, timestamp, sent, profile);
+          the message and runs.csv carry the tool version and live/replay (--replay); paths are masked before sending
+          (--no-mask to keep them, --mask REGEX for more)
   v3.2  : user-test round 1: when SIM_NOTIFY_WEBHOOK is unset, say that nothing was sent and how to set it
           (Linux/macOS export, Windows PowerShell $env:, cmd set). Judging rules unchanged.
   v3.1  : check prints the log line number of each error (L664:); triage header shows total vs shown;
@@ -28,7 +33,7 @@ HTTPS certs: system CA bundle is auto-detected; override with SSL_CERT_FILE=<pat
 """
 import argparse, hashlib, io, json, os, re, ssl, subprocess, sys, time, urllib.request, collections
 
-VERSION = "3.4.0"
+VERSION = "3.5.0"
 ENC = dict(encoding="utf-8", errors="replace")   # v3.0: same decoding on every OS (Windows default is cp949); regexes are ASCII
 
 # ---- simulator profiles (v2: per-simulator markers; UVM summary lines and 'no error' are NOT errors) ----
@@ -39,7 +44,8 @@ PROFILES = {
         # exclude summary lines like 'UVM_ERROR :    0'; plain 'Error' only in Error-[ / Error: forms
         "err":    r"UVM_(ERROR|FATAL)(?!\s*:\s*\d)|\bError[-:\[]|^Fatal|Segmentation fault",
         "warn":   r"UVM_WARNING(?!\s*:\s*\d)|\bWarning[-:\[]",
-        "summary": r"UVM_ERROR\s*:\s*(\d+)",   # if present, used as lower bound of error count
+        "summary": r"UVM_ERROR\s*:\s*(\d+)",   # v3.5: UVM_ERROR + UVM_FATAL summary must equal the matched UVM lines
+        "fsummary": r"UVM_FATAL\s*:\s*(\d+)",
     },
     "xcelium": {   # Cadence Xcelium (xrun/xmsim) - added in v2.1 (HW3 reuse test)
         "detect": r"^xrun\(|TOOL:\s+xrun|xmsim:|Cadence Design Systems",
@@ -47,6 +53,7 @@ PROFILES = {
         "err":    r"xmsim: \*[EF],|Simulation FAILED|\$finish\(1\)|UVM_(ERROR|FATAL)(?!\s*:\s*\d)",
         "warn":   r"xmsim: \*W,(?!RNQUIE)|UVM_WARNING(?!\s*:\s*\d)",   # RNQUIE = normal completion notice
         "summary": r"UVM_ERROR\s*:\s*(\d+)",
+        "fsummary": r"UVM_FATAL\s*:\s*(\d+)",
     },
     "dc": {   # Synopsys Design Compiler (dc_shell) synthesis log - added for run_synthesis
         "detect": r"Design Compiler|DC Ultra|dc_shell",
@@ -55,7 +62,8 @@ PROFILES = {
         "warn":   r"^Warning:",
     },
 }
-TAIL_N    = 20     # lines kept from the log
+TAIL_N    = 20     # lines kept from the log (v3.5: only for the message; the done marker is searched in every line)
+UVM_LINE  = re.compile(r"UVM_(ERROR|FATAL)", re.I)   # matched error lines that the UVM summary counts
 SEND_N    = 8      # lines put into the notification (CLAUDE.md rule 3)
 MAX_CHARS = 1900   # Discord 2000-char limit
 OK_ICON, NG_ICON = "\u2705", "\u274c"   # check mark / cross mark (unicode escapes keep the file ASCII)
@@ -98,35 +106,72 @@ def pick_profile(log_path, name="auto", hint=None):
     return "vcs", PROFILES["vcs"]
 
 def summarize(log_path, profile="auto", ignore="", hint=None):
-    """returns errs, warns, tail, matched_error_lines, profile_name, matched_line_numbers (1-based).
-    ignore = regex; error lines matching it are not counted (e.g. known-benign DC codes 'PWR-201|UIT-453')"""
+    """returns errs, warns, tail, matched_error_lines, profile_name, matched_line_numbers (1-based), info.
+    ignore = regex; error lines matching it are not counted (e.g. known-benign DC codes 'PWR-201|UIT-453')
+    info (v3.5) = {"done": bool, "done_line": n or None, "summary": n or None, "uvm_lines": n, "unclassified": n,
+                   "mismatch": bool, "lines": total line count}
+    v3.5 (midterm feedback 1): if the log has a UVM summary, UVM_ERROR + UVM_FATAL there must equal the matched
+    UVM_ERROR/UVM_FATAL lines. If not, the summary's surplus is UNCLASSIFIED (counted as an error, reported as NEW)
+    and the caller blocks SUCCESS.  v3.5 (feedback 2): the done marker is searched in every line, not only the tail."""
     pname, p = pick_profile(log_path, profile, hint)
     err_pat, warn_pat = re.compile(p["err"], re.I | re.M), re.compile(p["warn"], re.I | re.M)
+    done_pat = re.compile(p["done"], re.I | re.M)
     ign_pat = re.compile(ignore) if ignore else None
     sum_pat = re.compile(p["summary"]) if p.get("summary") else None
-    errs = warns = 0; summary_cnt = None; matched = []; matched_ln = []
+    fsum_pat = re.compile(p["fsummary"]) if p.get("fsummary") else None
+    errs = warns = 0; esum = fsum = None; matched = []; matched_ln = []; done_ln = None; n = 0
     tail = collections.deque(maxlen=TAIL_N)
     try:
         with open(log_path, **ENC) as f:
             for ln, line in enumerate(f, 1):
+                n = ln
                 if err_pat.search(line) and not (ign_pat and ign_pat.search(line)):
                     errs += 1; matched.append(line.rstrip("\n")); matched_ln.append(ln)
                 if warn_pat.search(line): warns += 1
+                if done_ln is None and done_pat.search(line.rstrip("\n")): done_ln = ln
                 if sum_pat:
                     m = sum_pat.search(line)
-                    if m: summary_cnt = int(m.group(1))
+                    if m: esum = int(m.group(1))
+                if fsum_pat:
+                    m = fsum_pat.search(line)
+                    if m: fsum = int(m.group(1))
                 tail.append(line.rstrip("\n"))
     except FileNotFoundError:
         tail.append("(log file not found)")
-    if summary_cnt is not None: errs = max(errs, summary_cnt)
-    return errs, warns, list(tail), matched, pname, matched_ln
+    summary = None if esum is None and fsum is None else (esum or 0) + (fsum or 0)
+    uvm_lines = sum(1 for m in matched if UVM_LINE.search(m))
+    mismatch = summary is not None and summary != uvm_lines
+    unclassified = max(0, summary - uvm_lines) if mismatch else 0
+    errs += unclassified
+    info = {"done": done_ln is not None, "done_line": done_ln, "summary": summary, "uvm_lines": uvm_lines,
+            "unclassified": unclassified, "mismatch": mismatch, "lines": n}
+    return errs, warns, list(tail), matched, pname, matched_ln, info
 
-def build_message(name, status, exit_code, elapsed, errs, warns, tail, new=None, known=None):
+def summary_note(info):
+    """v3.5: one line explaining a summary/matched mismatch (None when they agree)."""
+    if not info["mismatch"]: return None
+    return "UNCLASSIFIED: UVM summary says {} error(s) (UVM_ERROR+UVM_FATAL), {} UVM error line(s) matched -> {} unclassified, SUCCESS blocked".format(
+        info["summary"], info["uvm_lines"], info["unclassified"])
+
+# v3.5 (HW5 feedback): mask paths BEFORE the message leaves the server. Same rule as the web page (judge.js maskPath):
+# account directory only (decision D10: /home/<user>), tool install paths (/opt, /tools) fully.
+PATH_MASKS = [(re.compile(r"/home/[^/\s]+"), "/home/<masked>"), (re.compile(r"/(opt|tools)/\S+"), "<masked>")]
+
+def mask_text(text, extra=""):
+    for pat, rep in PATH_MASKS: text = pat.sub(rep, text)
+    if extra: text = re.sub(extra, "<masked>", text)
+    return text
+
+def build_message(name, status, exit_code, elapsed, errs, warns, tail, new=None, known=None, note=None, replay=False,
+                  unclassified=0):
     icon = {"SUCCESS": OK_ICON, "FAIL": NG_ICON}.get(status, BELL_ICON)   # DONE -> bell
     line2 = "errors={}  warnings={}".format(errs, warns)
     if new is not None:   # v2.5: classification against the human-approved known list
-        line2 = "errors={} (NEW={} known={})  warnings={}".format(errs, len(new), len(known), warns)
-    body = ["{} **[{}] {}**  exit={}  time={}".format(icon, name, status, exit_code, elapsed), line2]
+        line2 = "errors={} (NEW={} known={})  warnings={}".format(errs, len(new) + unclassified, len(known), warns)
+    head = "{} **[{}] {}**  exit={}  time={}".format(icon, name, status, exit_code, elapsed)
+    if replay: head += "  REPLAY"   # v3.5 (midterm feedback 4): a saved log sent again, not a live run
+    body = [head, line2 + "  v" + VERSION]
+    if note: body.append(note)
     if new: body += ["NEW errors:"] + ["  " + l[:160] for l in new[:3]] + (["  ... +{} more".format(len(new) - 3)] if len(new) > 3 else [])
     body += ["```"] + [l[:160] for l in tail[-SEND_N:]] + ["```"]   # 160 chars per line
     msg = "\n".join(body)
@@ -237,33 +282,65 @@ def classify(matched, known_pats):
     return new, known
 
 RUNS_FIELDS = ["timestamp", "name", "profile", "status", "exit_code", "elapsed", "errors", "new_errors", "known_errors", "warnings", "log", "sent"]
+RUNS_EXTRA = ["version", "source"]   # v3.5: which sim_notify wrote the row, live run or replay of a saved log (optional columns)
+STATUS_OK, SENT_OK, SOURCE_OK = ("SUCCESS", "FAIL", "DONE", "INTERRUPTED"), ("yes", "no", "print", "failed"), ("live", "replay")
 
 def append_run(csv_path, row):
-    """append one row to the run-history CSV (header written once)."""
+    """append one row to the run-history CSV (header written once). v3.5: an existing file keeps its own header
+    (pre-3.5 files have no version/source columns), so old histories are never misaligned."""
     import csv
-    new_file = not os.path.isfile(csv_path)
+    new_file = not os.path.isfile(csv_path) or os.path.getsize(csv_path) == 0
+    fields = RUNS_FIELDS + RUNS_EXTRA
+    if not new_file:
+        with open(csv_path, newline="", **ENC) as f:
+            fields = next(csv.reader(f), fields) or fields
+    row = dict(row, version=VERSION, source=row.get("source", "live"))
     with open(csv_path, "a", newline="", **ENC) as f:
-        w = csv.DictWriter(f, fieldnames=RUNS_FIELDS)
+        w = csv.DictWriter(f, fieldnames=fields)
         if new_file: w.writeheader()
-        w.writerow({k: row.get(k, "") for k in RUNS_FIELDS})
+        w.writerow({k: row.get(k, "") for k in fields})
+
+INT_RE, ELAPSED_RE, TS_RE = re.compile(r"^-?\d+$"), re.compile(r"^\d{2,}:[0-5]\d:[0-5]\d$"), re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+
+def runs_problems(rows):
+    """v3.5 (midterm feedback 3): every row is checked for required fields, value ranges and consistency.
+    Each problem names the CSV line, the field and the bad value."""
+    problems = []
+    for i, r in enumerate(rows, 2):   # line 2 = first data row
+        P = lambda msg: problems.append("line {} ({}): {}".format(i, r.get("name") or "?", msg))
+        missing = [k for k in RUNS_FIELDS if k not in r or r[k] in ("", None)]
+        if missing: P("empty/missing {}".format(missing))
+        st = r.get("status") or ""
+        if st and st not in STATUS_OK: P("status={!r} not one of {}".format(st, "/".join(STATUS_OK)))
+        if r.get("profile") and r["profile"] not in list(PROFILES) + ["-"]: P("profile={!r} unknown".format(r["profile"]))
+        if r.get("sent") and r["sent"] not in SENT_OK: P("sent={!r} not one of {}".format(r["sent"], "/".join(SENT_OK)))
+        if r.get("source") and r["source"] not in SOURCE_OK: P("source={!r} not one of live/replay".format(r["source"]))
+        if r.get("elapsed") and not ELAPSED_RE.match(r["elapsed"]): P("elapsed={!r} not HH:MM:SS".format(r["elapsed"]))
+        if r.get("timestamp") and not TS_RE.match(r["timestamp"]): P("timestamp={!r} not YYYY-MM-DD HH:MM:SS".format(r["timestamp"]))
+        if r.get("exit_code") and not INT_RE.match(r["exit_code"]): P("exit_code={!r} not an integer".format(r["exit_code"]))
+        cnt = {}
+        for k in ("errors", "new_errors", "known_errors", "warnings"):
+            v = r.get(k) or ""
+            if not v: continue
+            if not INT_RE.match(v): P("{}={!r} not an integer".format(k, v)); continue
+            cnt[k] = int(v)
+            if cnt[k] < 0: P("{}={} is negative".format(k, v))
+        if len([k for k in ("errors", "new_errors", "known_errors") if k in cnt]) < 3: continue
+        e, n, k = cnt["errors"], cnt["new_errors"], cnt["known_errors"]
+        if n + k != e: P("new+known ({}+{}) != errors ({})".format(n, k, e))
+        if st == "SUCCESS" and r.get("exit_code") != "0": P("SUCCESS with exit={}".format(r.get("exit_code")))
+        if st == "SUCCESS" and n != 0: P("SUCCESS with NEW errors={}".format(n))
+        if st == "FAIL" and e == 0 and r.get("exit_code") == "0": P("FAIL but errors=0 and exit=0")
+        if st == "INTERRUPTED" and r.get("sent") != "no": P("INTERRUPTED but sent={}".format(r.get("sent")))
+    return problems
 
 def cmd_verify(a):
-    """result check for the run history: required fields present, no empty values, counts and status consistent.
-    exit 0 = all rows pass, 1 = problems found (printed)."""
+    """result check for the run history: required fields present, no empty values, value ranges, counts and status
+    consistent. exit 0 = all rows pass, 1 = problems found (printed)."""
     import csv
     if not os.path.isfile(a.runs): print("[verify] no run history:", a.runs); return 1
-    rows = list(csv.DictReader(open(a.runs, newline="", **ENC))); problems = []
-    for i, r in enumerate(rows, 2):   # line 2 = first data row
-        missing = [k for k in RUNS_FIELDS if k not in r or r[k] in ("", None)]
-        if missing: problems.append("line {}: empty/missing {}".format(i, missing))
-        try:
-            e, n, k = int(r["errors"]), int(r["new_errors"]), int(r["known_errors"])
-            if n + k != e: problems.append("line {}: new+known ({}+{}) != errors ({})".format(i, n, k, e))
-            if r["status"] == "SUCCESS" and r["exit_code"] != "0": problems.append("line {}: SUCCESS with exit={}".format(i, r["exit_code"]))
-            if r["status"] == "SUCCESS" and n != 0: problems.append("line {}: SUCCESS with NEW errors={}".format(i, n))
-            if r["status"] == "FAIL" and e == 0 and r["exit_code"] == "0": problems.append("line {}: FAIL but errors=0 and exit=0".format(i))
-            if r["status"] == "INTERRUPTED" and r["sent"] != "no": problems.append("line {}: INTERRUPTED but sent={}".format(i, r["sent"]))
-        except ValueError: problems.append("line {}: non-integer count".format(i))
+    rows = list(csv.DictReader(open(a.runs, newline="", **ENC)))
+    problems = runs_problems(rows)
     print("[verify] {} rows, {} problem(s)".format(len(rows), len(problems)))
     for p in problems: print("  -", p)
     return 1 if problems else 0
@@ -273,39 +350,52 @@ def fmt(sec):
     return "{:02d}:{:02d}:{:02d}".format(h, m, s)
 
 def finish(name, exit_code, t0, log, webhook, profile="auto", channel="auto", ignore="", plain=False,
-           known_file="", runs_csv="", new_only=False, hint=None):
+           known_file="", runs_csv="", new_only=False, hint=None, replay=False, mask=True, mask_extra=""):
     if known_file: check_known_stamp(known_file)
-    errs, warns, tail, matched, pname, _ = summarize(log, profile, ignore, hint)
+    errs, warns, tail, matched, pname, _, info = summarize(log, profile, ignore, hint)
     new, known = classify(matched, load_known(known_file)) if known_file else (matched, [])
+    n_new = len(new) + info["unclassified"]   # v3.5: unclassified summary errors count as NEW
     if plain:
         status = "DONE"
+    elif info["mismatch"]:   # v3.5: summary and matched lines disagree -> never SUCCESS
+        status = "FAIL"
     elif new_only:   # v2.5 rule: FAIL only on NEW errors or non-zero exit; known-only errors -> SUCCESS
-        status = "SUCCESS" if (exit_code == 0 and len(new) == 0) else "FAIL"
+        status = "SUCCESS" if (exit_code == 0 and n_new == 0) else "FAIL"
     else:
         status = "SUCCESS" if (exit_code == 0 and errs == 0) else "FAIL"
     elapsed = fmt(time.time() - t0)
-    ok = send(build_message("{}/{}".format(name, pname), status, exit_code, elapsed, errs, warns, tail,
-                            new if known_file else None, known), webhook, channel=channel, status=status)
+    msg = build_message("{}/{}".format(name, pname), status, exit_code, elapsed, errs, warns, tail,
+                        new if known_file else None, known, note=summary_note(info), replay=replay,
+                        unclassified=info["unclassified"])
+    if mask: msg = mask_text(msg, mask_extra)   # v3.5: before it leaves the server
+    ok = send(msg, webhook, channel=channel, status=status)
     if runs_csv:
         append_run(runs_csv, {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "name": name, "profile": pname,
                               "status": status, "exit_code": exit_code, "elapsed": elapsed, "errors": errs,
-                              "new_errors": len(new), "known_errors": len(known), "warnings": warns,
-                              "log": os.path.abspath(log), "sent": "yes" if ok and webhook else ("print" if ok else "failed")})
+                              "new_errors": n_new, "known_errors": len(known), "warnings": warns,
+                              "log": os.path.abspath(log), "sent": "yes" if ok and webhook else ("print" if ok else "failed"),
+                              "source": "replay" if replay else "live"})
     return 0 if ok else 2
 
 def cmd_check(a):
     """judge only, nothing is sent (used by the skill's verification step)"""
     if not os.path.isfile(a.log):   # 10/21 fix: used to print 'errors=0 -> FAIL' as if the log had been judged
         print("[sim_notify] log not found: {} -> not judged".format(a.log)); return 2
-    errs, warns, tail, matched, pname, matched_ln = summarize(a.log, a.profile, a.ignore)
-    done = re.search(PROFILES[pname]["done"], "\n".join(tail), re.I | re.M) is not None
+    errs, warns, tail, matched, pname, matched_ln, info = summarize(a.log, a.profile, a.ignore)
+    done = info["done"]   # v3.5: searched in every line (post-processing output after the marker no longer hides it)
     if a.known: check_known_stamp(a.known)
     new, known = classify(matched, load_known(a.known)) if a.known else (matched, [])
-    verdict = ("SUCCESS" if len(new) == 0 and done else "FAIL") if a.new_only else ("SUCCESS" if errs == 0 and done else "FAIL")
-    extra = "  new={} known={}".format(len(new), len(known)) if a.known else ""
+    n_new = len(new) + info["unclassified"]
+    if info["mismatch"]: verdict = "FAIL"   # v3.5: summary count != matched UVM lines -> never SUCCESS
+    else: verdict = ("SUCCESS" if n_new == 0 and done else "FAIL") if a.new_only else ("SUCCESS" if errs == 0 and done else "FAIL")
+    extra = "  new={} known={}".format(n_new, len(known)) if a.known else ""
     print("profile={} done_marker={} errors={}{} warnings={} -> {}".format(pname, "yes" if done else "no", errs, extra, warns, verdict))
     for ln, m in zip(matched_ln, matched):   # v3.1: log line number, same "L<n>:" as the web page
         print("  {}: L{}: {}".format(("KNOWN" if m in known else "NEW  ") if a.known else "ERR", ln, m[:160]))
+    note = summary_note(info)
+    if note: print("  " + note)
+    if done and info["lines"] - info["done_line"] >= TAIL_N:
+        print("  note: done marker at L{}, {} line(s) of output after it".format(info["done_line"], info["lines"] - info["done_line"]))
     return 0
 
 def cmd_triage(a):
@@ -354,7 +444,10 @@ def cmd_run(a, webhook):
         if p is not None: p.wait()
     rc = p.returncode if p is not None else 127   # 127 = command not found (shell convention) -> FAIL
     return finish(a.name, rc, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only,
-                  hint=profile_from_cmd(a.cmd))
+                  hint=profile_from_cmd(a.cmd), **send_opts(a))
+
+def send_opts(a):
+    return dict(replay=a.replay, mask=not a.no_mask, mask_extra=a.mask)
 
 def pid_alive(pid):
     try: os.kill(pid, 0); return True
@@ -370,11 +463,11 @@ def cmd_watch(a, webhook):
             chunk = ""
         pname, prof = pick_profile(a.log, a.profile)
         if re.search(prof["done"], chunk, re.I | re.M):
-            return finish(a.name, 0, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only)   # exit code unknown -> log errors are the only fail signal
+            return finish(a.name, 0, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only, **send_opts(a))   # exit code unknown -> log errors are the only fail signal
         if a.pid and not pid_alive(a.pid):
-            return finish(a.name, 1, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only)   # died without done marker -> abnormal
+            return finish(a.name, 1, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only, **send_opts(a))   # died without done marker -> abnormal
         if time.time() - t0 > a.timeout:
-            return finish(a.name, 124, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only) # timeout
+            return finish(a.name, 124, t0, a.log, webhook, a.profile, a.channel, a.ignore, a.plain, a.known, a.runs, a.new_only, **send_opts(a)) # timeout
         time.sleep(a.interval)
 
 def main():
@@ -410,6 +503,9 @@ def main():
                         help="regex; matching error lines are not counted (env SIM_NOTIFY_IGNORE), e.g. 'PWR-201|UIT-453'")
     for sp in (r, w):
         sp.add_argument("--plain", action="store_true", help="just say DONE when the command ends; no SUCCESS/FAIL judgement")
+        sp.add_argument("--replay", action="store_true", help="v3.5: this is a saved log sent again (marked REPLAY in the message, source=replay in runs.csv)")
+        sp.add_argument("--no-mask", action="store_true", help="v3.5: do not mask /home/<user> and /opt,/tools paths in the message")
+        sp.add_argument("--mask", default=os.environ.get("SIM_NOTIFY_MASK", ""), help="v3.5: extra regex masked in the message before sending")
     for sp in (r, w, t):
         sp.add_argument("--channel", default=os.environ.get("SIM_NOTIFY_CHANNEL", "auto"), choices=channels,
                         help="notification channel; auto = detect from webhook URL (env SIM_NOTIFY_CHANNEL also works)")
@@ -434,7 +530,8 @@ def main():
         if a.runs:
             append_run(a.runs, {"timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "name": a.name, "profile": "-",
                                 "status": "INTERRUPTED", "exit_code": 130, "elapsed": fmt(time.time() - t0), "errors": 0,
-                                "new_errors": 0, "known_errors": 0, "warnings": 0, "log": os.path.abspath(a.log), "sent": "no"})
+                                "new_errors": 0, "known_errors": 0, "warnings": 0, "log": os.path.abspath(a.log), "sent": "no",
+                                "source": "replay" if getattr(a, "replay", False) else "live"})
         sys.exit(130)
 
 def _stdout_to_devnull():

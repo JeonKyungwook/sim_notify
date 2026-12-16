@@ -25,3 +25,6 @@ exit0_with_errors	dc_real_1022_e2_sdc.log	FAIL	15		REAL DC log 10-22 E2 without 
 new_error_real	dc_real_1022_e3_syntax.log	FAIL	13	--known	REAL DC log 10-22 E3: RTL syntax error -> VER-294 + VER-518		2
 exit0_with_errors	dc_real_1022_e3_syntax.log	FAIL	13		REAL DC log 10-22 E3 without known list	674	
 known_only_real	dc_real_1022_n2.log	SUCCESS	11	--known	REAL DC log 10-22 batch N2 (normal, after restore)		0
+summary_mismatch	vcs_summary_mismatch.log	FAIL	3		synthetic v3.5: UVM summary says 3 errors, no UVM_ERROR line in the log (midterm feedback 1)		
+summary_mismatch	vcs_summary_mismatch.log	FAIL	3	--known	synthetic v3.5: same log with known list + --new-only must not become SUCCESS		3
+done_then_postproc	vcs_postproc_after_finish.log	SUCCESS	0		synthetic v3.5: 31 lines of coverage post-processing after $finish (midterm feedback 2)		

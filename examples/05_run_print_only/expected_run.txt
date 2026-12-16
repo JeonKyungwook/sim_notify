@@ -36,7 +36,7 @@ Thank you...
 [sim_notify]    cmd.exe     : set SIM_NOTIFY_WEBHOOK=https://ntfy.sh/<topic>
 [sim_notify]    The topic typed into the web page is for receiving only.)
 ❌ **[syn_demo/dc] FAIL**  exit=0  time=<t>
-errors=3 (NEW=1 known=2)  warnings=2
+errors=3 (NEW=1 known=2)  warnings=2  v3.5.0
 NEW errors:
   Error: Cannot find the file './rtl/mac_unti.v'. (VER-41)
 ```

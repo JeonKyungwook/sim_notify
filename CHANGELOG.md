@@ -2,6 +2,18 @@
 
 형식: 버전 (날짜, 과제) — 바뀐 것. 날짜는 2026년. v2.x 이전 항목은 `skills/sim-notify/SKILL.md`의 '변경 기록', 기존 README, git log에서 확인되는 것만 옮겼습니다.
 
+## v3.5.0 (12/16, 교수 피드백 반영: 중간 프로젝트·HW5)
+중간 보고서 피드백의 '기말 수정 방향' 4건과 HW5 피드백 3건을 반영했습니다. **판정 규칙이 두 곳 바뀌었습니다(①②).** `tests/eval.py` 오판정 0(고정 세트에 ①② 경우 3행 추가, 0/15), `examples` 7/7(05의 알림 둘째 줄에 판 번호만 추가, `--update` 후 diff 확인), `parity.js` 불일치 0, `smoke.js` 실패 0.
+
+- ① (중간) 오류 원문 수와 요약 수가 다르면 성공을 막음: VCS·Xcelium 로그의 UVM 요약 `UVM_ERROR :`+`UVM_FATAL :` 합이 실제로 찾은 UVM_ERROR/UVM_FATAL 줄 수와 다르면 남는 수를 **미분류(UNCLASSIFIED)** 로 errors·NEW에 더하고, 수가 다르면 `--new-only`·known 목록과 상관없이 FAIL. `check`에 `UNCLASSIFIED: …` 줄, 알림에도 같은 줄. 이전에는 요약 수를 errors의 하한으로만 써서 `--new-only`면 `UVM_ERROR : 3`인데 SUCCESS가 나왔음(`tests/logs/vcs_summary_mismatch.log`)
+- ② (중간) 완료 표식 확인을 마지막 20줄 표시 범위와 분리: 완료 마커를 로그 전체에서 찾음(TAIL_N=20은 알림 본문용으로만 남김). 완료 뒤 후처리 출력이 20줄 넘게 붙은 로그가 이전에는 `done_marker=no`로 FAIL이었음(`tests/logs/vcs_postproc_after_finish.log`, 31줄). 그런 로그는 `note: done marker at L…` 줄로 알려 줌
+- ③ (중간) 이력 검사에 값 범위 추가: `verify`가 판정 종류(SUCCESS/FAIL/DONE/INTERRUPTED), 전송값(yes/no/print/failed), 프로파일, 개수 음수, exit 정수, 시간 HH:MM:SS, 시각 형식, source(live/replay)를 검사하고 문제마다 `line 6 (syn_top): status='PASS' …`처럼 줄·이름·칸·값을 표시. 웹 `verifyRuns`도 같은 검사(예시 `runs_with_problems.csv`에 범위 오류 행 추가, 문제 3→7)
+- ④ (중간) 적용 버전과 재전송 구분: 알림 둘째 줄 끝에 `v3.5.0`, `runs.csv` 새 파일에 `version`·`source` 열. 저장 로그를 다시 보낼 때 `--replay` → 알림 첫 줄 `REPLAY`, `source=replay`, 웹 카드에 '재전송' 표시. 기존 `runs.csv`는 원래 머리줄을 유지해 열이 어긋나지 않음. 서버에 올린 뒤 `--version`으로 확인(README 6-2)
+- HW5-1 페이지가 닫혔을 때의 안내: [실시간 알림]에 "열려 있는 동안만 받음, 자리를 비울 때는 휴대폰 ntfy 앱 구독" 안내
+- HW5-2 재연결 뒤 놓친 알림 확인: 연결이 끊겼다 다시 붙거나 잠든 탭으로 돌아오면 마지막으로 받은 알림 시각 이후를 ntfy에서 다시 불러와 "놓친 알림 n건 불러옴" 표시
+- HW5-3 전송 전 경로 가림: `run`/`watch`가 알림을 **보내기 전에** `/home/<계정>`·`/opt/…`·`/tools/…`를 웹과 같은 규칙으로 가림(기본 켜짐, `--no-mask`로 끔, `--mask REGEX`/`SIM_NOTIFY_MASK`로 추가)
+- `VERSION = "3.5.0"`
+
 ## v3.4.0 (12/16, 외부 사용자 테스트 3차 간이 확인 반영)
 3차 간이 확인(v3.3, U2·U4, T4만)에서 F11의 확인 상자는 떴지만 두 사람 모두 주황 경고를 보고도 [확인했고 그래도 추가]를 반복해 근본 원인 1줄만 남기고 전부 known 으로 넣었습니다(NEW 1 / known 157·163). 이유는 둘 다 "NEW 를 없애야 하는 줄 알았다". 이를 F12로 반영했습니다. CLI 판정·출력은 그대로(버전 번호만 변경), 웹만 바뀌었습니다. `tests/eval.py` 오판정 0, `examples` 7/7, `parity.js` 불일치 0, `smoke.js` 실패 0.
 

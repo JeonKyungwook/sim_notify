@@ -1,4 +1,4 @@
-# sim_notify — 시뮬레이션·합성이 끝나면 판정해서 알려 주는 알리미 (v3.4)
+# sim_notify — 시뮬레이션·합성이 끝나면 판정해서 알려 주는 알리미 (v3.5)
 
 긴 EDA 작업(VCS·Xcelium 시뮬레이션, Design Compiler 합성)이 끝나면 **로그를 규칙으로 판정**해서
 휴대폰·데스크탑으로 **알림 1건**을 보냅니다. 터미널을 지켜보거나 수천 줄짜리 로그를 직접 열어
@@ -60,15 +60,15 @@ NEW errors:
 
 ZIP으로 받았다면 먼저 풉니다. `unzip`이 없으면(예: Ubuntu·WSL 기본 설치) Python으로 풀 수 있습니다.
 ```sh
-unzip sim_notify_v3.4.zip                         # 또는: python3 -m zipfile -e sim_notify_v3.4.zip .
+unzip sim_notify_v3.5.zip                         # 또는: python3 -m zipfile -e sim_notify_v3.5.zip .
                                                   # Windows: 탐색기에서 '압축 풀기' 또는 PowerShell Expand-Archive
 ```
 
 ```sh
-cd sim_notify_v3.4                  # ZIP이면 이 이름, git clone이면 sim_notify
-                                    # Windows '압축 풀기'는 sim_notify_v3.4\sim_notify_v3.4\ 처럼 한 번 더 감쌀 수 있음:
+cd sim_notify_v3.5                  # ZIP이면 이 이름, git clone이면 sim_notify
+                                    # Windows '압축 풀기'는 sim_notify_v3.5\sim_notify_v3.5\ 처럼 한 번 더 감쌀 수 있음:
                                     # dir(Windows) / ls 로 sim_notify.py 가 보이는 폴더인지 먼저 확인
-python sim_notify.py --version      # -> sim_notify 3.4.0
+python sim_notify.py --version      # -> sim_notify 3.5.0
 
 # ① 판정만 하기 (아무것도 보내지 않음)
 python sim_notify.py check --log examples/01_sim_pass/sim.log
@@ -138,6 +138,8 @@ sh tests/edge_cases.sh          # POSIX 셸 전용. Windows Git Bash에서 pytho
 | `--runs` | 선택 | 환경변수 `SIM_NOTIFY_RUNS` | run, watch (verify는 필수) | 실행 이력 CSV. 실행마다 1행 추가 |
 | `--ignore` | 선택 | 환경변수 `SIM_NOTIFY_IGNORE` | run, watch, check, triage | 정규식. 맞는 에러 줄은 **세지 않음** (known과 달리 숫자에서 빠짐). 사람이 승인한 무해 에러만 |
 | `--plain` | 선택 | 꺼짐 | run, watch | 판정 없이 `DONE`만 알림 |
+| `--replay` | 선택 | 꺼짐 | run, watch | (v3.5) 저장해 둔 로그를 다시 보낼 때. 알림 첫 줄에 `REPLAY`, `runs.csv`의 `source=replay` → 실제 실행 알림과 구분 |
+| `--no-mask` / `--mask` | 선택 | 가림 켜짐 / 없음 (환경변수 `SIM_NOTIFY_MASK`) | run, watch | (v3.5) 알림은 **보내기 전에** `/home/<계정>`→`/home/<masked>`, `/opt/…`·`/tools/…`→`<masked>`로 가림. `--no-mask`면 그대로, `--mask`는 더 가릴 정규식 |
 | `--channel` | 선택 | `auto` (환경변수 `SIM_NOTIFY_CHANNEL`) | run, watch, test | `ntfy`\|`slack`\|`discord`. auto는 웹훅 URL로 판별 |
 | `--pid` | 선택 | 없음 | watch | 이 프로세스가 완료 마커 없이 사라지면 FAIL(exit=1) |
 | `--interval` / `--timeout` | 선택 | 5초 / 24시간 | watch | timeout 동안 완료 마커가 없으면 hang으로 보고 FAIL(exit=124) |
@@ -166,6 +168,7 @@ export SIM_NOTIFY_WEBHOOK="https://ntfy.sh/<topic>"
 setenv SIM_NOTIFY_WEBHOOK "https://ntfy.sh/<topic>"
 setenv SSL_CERT_FILE /etc/pki/tls/certs/ca-bundle.crt     # 벤더 Python이 인증서 오류를 낼 때만
 
+python3 sim_notify.py --version   # -> sim_notify 3.5.0  (서버에 실제로 올라간 판 확인. 알림 두 번째 줄 끝과 runs.csv version 열에도 찍힘)
 python3 sim_notify.py test        # -> [sim_notify] sent via ntfy (HTTP 200) + 휴대폰 알림 1건
 ```
 로그인 셸 설정(`~/.cshrc`, `~/.bashrc`)에 넣으면 매번 칠 필요가 없지만, 그 파일을 다른 사람과 공유하지 마세요.
@@ -211,10 +214,11 @@ profile=dc done_marker=yes errors=3  new=1 known=2 warnings=2 -> FAIL
 | 항목 | 뜻 |
 |---|---|
 | `profile` | 적용된 규칙 세트 (vcs / xcelium / dc) |
-| `done_marker` | 로그 끝부분에 정상 완료 표시(`$finish`, `--- UVM Report Summary ---`, `Thank you...` 등)가 있는가. **없으면 FAIL** (중간에 죽었을 수 있음) |
+| `done_marker` | 로그에 정상 완료 표시(`$finish`, `--- UVM Report Summary ---`, `Thank you...` 등)가 있는가. **없으면 FAIL** (중간에 죽었을 수 있음). v3.5부터 로그 **전체**에서 찾음(완료 뒤에 후처리 출력이 20줄 넘게 붙어도 인식, 그때는 `note: done marker at L…` 줄로 알려 줌) |
 | `errors` / `warnings` | 에러·경고 줄 수. UVM 요약 줄(`UVM_ERROR :    0`)·`no error` 문장은 세지 않음 |
 | `new` / `known` | `--known`을 줬을 때 목록 밖 / 목록 안 에러 수 |
 | `-> SUCCESS/FAIL` | 기본: 에러 0 + 완료 마커 → SUCCESS. `--new-only`: NEW 0 + 완료 마커 → SUCCESS |
+| `UNCLASSIFIED:` | (v3.5) UVM 요약의 `UVM_ERROR`+`UVM_FATAL` 수가 실제로 찾은 UVM 에러 줄 수와 다름. 남는 수는 **미분류 에러**로 NEW에 더하고, 수가 다르면 known 목록과 상관없이 FAIL (에러가 다른 파일로 빠졌거나 로그가 잘렸을 수 있음) |
 | `ERR:` / `NEW  :` / `KNOWN:` | 센 에러 줄 (목록 미사용 / NEW / known) |
 | `L10:` | 그 에러가 로그의 몇 번째 줄인지(1부터). 웹 대시보드의 `L10:`과 같음. 앞뒤 문맥은 `triage`로 봄 |
 
@@ -228,7 +232,7 @@ profile=dc done_marker=yes errors=3  new=1 known=2 warnings=2 -> FAIL
 `errors=3`은 로그 전체의 에러 줄 수, `showing first 1`은 그중 발췌한 개수입니다(`--first`). `>>`가 에러 줄입니다.
 
 ### `run` / `watch` 알림
-`[이름/프로파일] SUCCESS|FAIL|DONE  exit=<종료코드>  time=<걸린 시간>` + `errors=… (NEW=… known=…)` + NEW 에러 최대 3줄 + 로그 마지막 8줄.
+`[이름/프로파일] SUCCESS|FAIL|DONE  exit=<종료코드>  time=<걸린 시간>` (+ `REPLAY`) + `errors=… (NEW=… known=…)  v3.5.0`(보낸 sim_notify 판) + NEW 에러 최대 3줄 + 로그 마지막 8줄. 경로는 보내기 전에 가립니다.
 run 모드 판정은 **종료 코드 + 에러 줄**로 합니다(종료 코드 0이어도 에러 줄이 있으면 FAIL). watch 모드는 종료 코드를 알 수 없어 0으로 가정합니다.
 특수 종료 코드: `124` = watch timeout(hang), `127` = 명령을 찾을 수 없음, `1` = watch 중 PID가 완료 마커 없이 종료.
 
@@ -240,7 +244,8 @@ run 모드 판정은 **종료 코드 + 에러 줄**로 합니다(종료 코드 0
 | `send failed … (1/3)` → `gave up -> pending_notify.json` | 3회 재시도 후 실패. 알림 내용이 `pending_notify.json`에 남고 종료 코드 2 |
 | `WARNING: known list not found` | `--known` 경로 오타 → 모든 에러가 NEW로 보고됨 |
 | `WARNING: … changed since the last fixed-set eval` | known 목록이 바뀐 뒤 `tests/eval.py`를 안 돌림 |
-| `runs.csv` | 실행마다 1행. `status`(판정)와 `sent`(yes / print / failed / no)는 별개 |
+| `runs.csv` | 실행마다 1행. `status`(판정)와 `sent`(yes / print / failed / no)는 별개. v3.5부터 새로 만든 파일에는 `version`(쓴 sim_notify 판)과 `source`(live / replay) 열이 붙음(이전 파일은 원래 열 그대로) |
+| `verify` 문제 줄 | `line 6 (syn_top): status='PASS' not one of …` 처럼 **몇 번째 줄·어느 칸·어떤 값**인지 표시. 검사: 빈 칸, new+known=errors, 판정·전송값 종류, 개수 음수, exit 정수, 시간 HH:MM:SS, 시각 형식, 프로파일 |
 | Ctrl+C | 알림 없음, `runs.csv`에 `INTERRUPTED`, exit 130, sent=no |
 
 ### 종료 코드 (스크립트에서 쓸 때)
@@ -264,7 +269,7 @@ run 모드 판정은 **종료 코드 + 에러 줄**로 합니다(종료 코드 0
 
 **Q. 툴은 성공했다는데 FAIL이에요.** `check`로 어떤 줄을 에러로 셌는지 보세요. 매번 나오는 무해한 에러라면 사람이 판단해 `known_errors.txt`에 추가하고 `--known … --new-only`로 실행합니다. 종료 코드 0이어도 에러 줄이 있으면 FAIL인 것은 의도된 규칙입니다(DC는 RTL 파일 이름이 틀려도 exit 0으로 끝남).
 
-**Q. 끝났는데 `done_marker=no`로 FAIL이에요.** 로그 마지막 20줄에 완료 표시가 없습니다. 툴이 중간에 죽었거나, 다른 시뮬레이터 형식이면 `--profile`을 맞게 지정하세요. 프로파일 규칙은 `sim_notify.py`의 `PROFILES`에 있습니다.
+**Q. 끝났는데 `done_marker=no`로 FAIL이에요.** 로그 어디에도 완료 표시가 없습니다(v3.4까지는 마지막 20줄만 봤음). 툴이 중간에 죽었거나, 다른 시뮬레이터 형식이면 `--profile`을 맞게 지정하세요. 프로파일 규칙은 `sim_notify.py`의 `PROFILES`에 있습니다.
 
 **Q. dc_shell이 끝나지 않고 멈춰 있어요.** run 모드는 기본으로 stdin을 닫아 스크립트 끝에서 종료되게 합니다. `--interactive`를 줬다면 빼세요. 스크립트 마지막에 `exit`가 있는지도 확인하세요.
 

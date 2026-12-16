@@ -1,4 +1,4 @@
-# sim_notify web parity test  2026-12-16T08:50:54.381Z
+# sim_notify web parity test  2026-12-16T11:32:26.836Z
 # python: Python 3.14.4 | node: v24.15.0
 # JS = web/judge.js  vs  CLI = sim_notify.py check/triage/verify
 
@@ -25,11 +25,13 @@ OK    tests/logs/pass.log            profile=vcs done=yes errors=0 new=0 known=0
 OK    tests/logs/tricky.log          profile=vcs done=yes errors=6 new=6 known=0 warn=2 first=15 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
 OK    tests/logs/vcs_compile_error.log profile=vcs done=no errors=2 new=2 known=0 warn=0 first=7 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
 OK    tests/logs/vcs_hang.log        profile=vcs done=no errors=0 new=0 known=0 warn=0 first=- | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
+OK    tests/logs/vcs_postproc_after_finish.log profile=vcs done=yes errors=0 new=0 known=0 warn=0 first=- | known+new-only:SUCCESS known:SUCCESS no-known+new-only:SUCCESS no-known:SUCCESS
+OK    tests/logs/vcs_summary_mismatch.log profile=vcs done=yes errors=3 new=3 known=0 warn=0 first=- | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
 OK    tests/logs/vcs_uvm_pass.log    profile=vcs done=yes errors=0 new=0 known=0 warn=1 first=- | known+new-only:SUCCESS known:SUCCESS no-known+new-only:SUCCESS no-known:SUCCESS
 OK    tests/logs/xcelium_fail.log    profile=xcelium done=yes errors=5 new=5 known=0 warn=0 first=10 | known+new-only:FAIL known:FAIL no-known+new-only:FAIL no-known:FAIL
 
 ## 3. verify --runs (problem count)
 OK    samples/runs_example.csv       CLI rows=8 problems=0 | JS rows=8 problems=0
-OK    samples/runs_with_problems.csv CLI rows=4 problems=3 | JS rows=4 problems=3
+OK    samples/runs_with_problems.csv CLI rows=5 problems=7 | JS rows=5 problems=7
 
 mismatches: 0

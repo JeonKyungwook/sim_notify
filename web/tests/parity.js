@@ -38,7 +38,8 @@ function pyCheck(file, profile, knownFile, newOnly) {
   const lines = txt.split(/\r?\n/).filter((l) => /^  (NEW  |KNOWN|ERR): /.test(l))
     .map((l) => { const k = l.slice(2, 7).trim(); const rest = l.slice(l.indexOf(": ") + 2);   // CLI v3.1: "NEW  : L664: msg"
       const m2 = /^L(\d+): ([\s\S]*)$/.exec(rest); return (k === "KNOWN" ? "K" : "N") + "|" + (m2 ? "L" + m2[1] + "|" + m2[2] : rest); });
-  const errLines = lines.length;
+  const un = /UNCLASSIFIED: .* -> (\d+) unclassified/.exec(txt);   // v3.5: summary surplus counted as NEW
+  const errLines = lines.length + (un ? +un[1] : 0);
   return { profile: m[1], done: m[2] === "yes", errors: +m[3],
            new: m[4] !== undefined ? +m[4] : errLines, known: m[5] !== undefined ? +m[5] : 0,
            warnings: +m[6], verdict: m[7], lines: lines };
@@ -49,7 +50,7 @@ function pyFirstLine(file, profile) {
 }
 function jsCheck(text, profile, known, newOnly) {
   const r = J.judge(text, { profile: profile, known: known, newOnly: newOnly });
-  return { profile: r.profile, done: r.done, errors: r.errors, new: r.newLines.length, known: r.knownLines.length,
+  return { profile: r.profile, done: r.done, errors: r.errors, new: r.newCount, known: r.knownLines.length,
            warnings: r.warnings, verdict: r.verdict, first: r.firstErrorLine,
            lines: r.matched.map((x) => (x.known ? "K" : "N") + "|L" + x.i + "|" + x.l.slice(0, 160)) };
 }

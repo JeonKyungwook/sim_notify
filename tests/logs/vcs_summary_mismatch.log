@@ -1,0 +1,17 @@
+Chronologic VCS simulator copyright 1991-2026 (synthetic log, not a real run)
+Compiler version X-0000.00; Runtime version X-0000.00;  Dec 16 10:05 2026
+UVM_INFO @ 0: reporter [RNTST] Running test npu_dma_test...
+UVM_INFO @ 900: uvm_test_top.env.agt [DRV] 128 transactions driven
+UVM_INFO @ 950: reporter [LOG] scoreboard reports redirected to sb_report.txt by the test (not printed here)
+
+--- UVM Report Summary ---
+
+** Report counts by severity
+UVM_INFO :    3
+UVM_WARNING :    0
+UVM_ERROR :    3
+UVM_FATAL :    0
+$finish called from file "tb_top.sv", line 42.
+$finish at simulation time 3000
+           V C S   S i m u l a t i o n   R e p o r t
+Time: 3000 ns

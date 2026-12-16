@@ -172,13 +172,23 @@ async function main() {
       check("5d v3.4 F12: after 2 kinds the result counts them and repeats the goal", (await text("#knownInfo")).includes("추가한 종류: 2개"));
       check("5d v3.4 F12: root cause still NEW -> verdict stays FAIL", (await text(".verdict-big")) === "FAIL");
       await nav("#known"); await ev(`document.getElementById('resetKnown').click()`); }
+    // 5e. v3.5 professor feedback (midterm 1, 2): summary count mismatch blocks SUCCESS; done marker found anywhere
+    for (const [f, verdict, why] of [["vcs_summary_mismatch.log", "FAIL", "미분류 3개"], ["vcs_postproc_after_finish.log", "SUCCESS", "후처리"]]) {
+      await nav("#try"); const d3 = await send("DOM.getDocument"); const q3 = await send("DOM.querySelector", { nodeId: d3.root.nodeId, selector: "#logFile" });
+      await send("DOM.setFileInputFiles", { nodeId: q3.nodeId, files: [path.join(__dirname, "..", "..", "tests", "logs", f)] });
+      await waitFor(`document.getElementById('resultTitle').textContent.includes('${f}')`); await sleep(200);
+      const vt = await text(".verdict-big"), wt = await text("#judge");
+      check("5e v3.5 " + f + " -> " + verdict + " with reason '" + why + "'", vt === verdict && wt.includes(why), vt + " | " + wt.slice(0, 200));
+      if (f.includes("mismatch")) { await ev(`document.getElementById("resultTitle").scrollIntoView(); window.scrollBy(0,-110)`); await shot("05f_summary_mismatch.png", false); }
+    }
     // 6. runs dashboard
     await nav("#runs"); await ev(`document.getElementById('demoCsv').click()`);
     check("6 runs.csv sample: verify 0 problems, matches CLI", await waitFor(`document.getElementById('verifyOut').textContent.includes('0 problem') && document.getElementById('csvExpect').textContent.includes('✔')`));
     check("6 runs table has 8 rows", (await ev(`document.querySelectorAll('#runsTable tr').length`)) === 9);
     await shot("05_runs_desktop.png");
     await ev(`document.getElementById('demoCsvBad').click()`);
-    check("6 runs_with_problems.csv: verify 3 problems, matches CLI", await waitFor(`document.getElementById('verifyOut').textContent.includes('3 problem') && document.getElementById('csvExpect').textContent.includes('✔')`));
+    check("6 runs_with_problems.csv: verify 7 problems (v3.5 range checks), matches CLI", await waitFor(`document.getElementById('verifyOut').textContent.includes('7 problem') && document.getElementById('csvExpect').textContent.includes('✔')`));
+    check("6 v3.5 verify names the line, field and bad value", (await text("#verifyOut")).includes("status='PASS'") && (await text("#verifyOut")).includes("is negative"));
     await shot("06_runs_problems_desktop.png");
     // 7. triage
     await nav("#triage/xcelium_fail");
@@ -189,7 +199,7 @@ async function main() {
     for (const t of ["download", "caution", "feedback", "live"]) { await nav("#" + t); check("8 tab " + t + " shown", await ev(visible("#tab-" + t))); }
     await nav("#download"); await shot("08_download_desktop.png");
     check("8 sample file links listed", (await ev(`document.querySelectorAll('#sampleFiles a').length`)) === 13);
-    check("8 download tab: ZIP shows v3.4 (2026-12-16), no '준비 중' (V02)", await ev(`(()=>{const t=document.getElementById('tab-download').textContent; return t.includes('v3.4 (2026-12-16)') && !t.includes('준비 중') && document.getElementById('zipLink').href.endsWith('/v3.4/sim_notify_v3.4.zip');})()`));
+    check("8 download tab: ZIP shows v3.5 (2026-12-16), no '준비 중' (V02)", await ev(`(()=>{const t=document.getElementById('tab-download').textContent; return t.includes('v3.5 (2026-12-16)') && !t.includes('준비 중') && document.getElementById('zipLink').href.endsWith('/v3.5/sim_notify_v3.5.zip');})()`));
     check("8 v3.2 F04: download tab warns about the nested folder after unzip", await ev(`document.getElementById('tab-download').textContent.includes('한 번 더 생길 수 있습니다')`));
     check("8 download step 3 says python on Windows, python3 on the server (V12)", await ev(`(()=>{const t=document.getElementById('pyNote').textContent; return t.includes('Windows') && t.includes('python3');})()`));
     check("8 GitHub repo link present", await ev(`!!document.querySelector('a[href="https://github.com/JeonKyungwook/sim_notify"]')`));
@@ -198,6 +208,15 @@ async function main() {
     check("8 live: empty topic gives a message (no network)", (await text("#subState")).includes("토픽 이름"));
     check("8 v3.3 F09: live tab says the cards are delivered alerts and SUCCESS/FAIL is the log verdict", (await text("#feedNote")).includes("전송에 성공한") && (await text("#feedNote")).includes("로그 판정 결과"));
     check("8 v3.2 F06: live tab says the topic here is for receiving and shows PowerShell/export commands", await ev(`(()=>{const t=document.getElementById('tab-live').textContent; return t.includes('받기') && t.includes('$env:SIM_NOTIFY_WEBHOOK') && t.includes('export SIM_NOTIFY_WEBHOOK');})()`));
+    check("8 v3.5 HW5: live tab says alerts arrive only while the page is open and points to the ntfy app", (await text("#closedNote")).includes("열려 있는 동안에만") && (await text("#closedNote")).includes("ntfy 앱"));
+    const rp = await ev(`(()=>{ addMsg({id:'smk1',time:1000,event:'message',title:'[m/vcs] FAIL  exit=0  time=00:00:01  REPLAY',message:'errors=1  warnings=0  v3.5.0'},false);
+      return document.getElementById('feed').textContent; })()`);
+    check("8 v3.5 midterm 4: a --replay alert is labelled 재전송 on its card", rp.includes('재전송'), rp.slice(0, 160));
+    const cu = await ev(`(async()=>{ const of=window.fetch;
+      F.topic='t'; F.server='https://example.invalid'; let url=''; window.fetch=async(u)=>{ url=u; return {ok:true, text:async()=>JSON.stringify({id:'smk2',time:2000,event:'message',title:'[n/dc] SUCCESS  exit=0  time=00:00:02',message:'errors=0  warnings=0  v3.5.0'})+String.fromCharCode(10)}; };
+      await catchUp('재연결'); window.fetch=of; const r=url+'|'+document.getElementById('catchState').textContent;
+      F.items=[]; F.seen.clear(); F.topic=''; F.lastT=0; document.getElementById('catchState').textContent=''; renderFeed(); return r; })()`);
+    check("8 v3.5 HW5: after a reconnect the page asks ntfy for what arrived since the last alert and reports it", cu.includes("since=1000|") && cu.includes("놓친 알림 1건"), cu);
     await nav("#feedback"); await ev(`document.getElementById('fbStuck').value='test'; document.getElementById('fbCopy').click()`);
     check("8 feedback copy gives confirmation", (await text("#fbMsg")).includes("복사"));
     await ev(`document.getElementById('formLink').click()`);
