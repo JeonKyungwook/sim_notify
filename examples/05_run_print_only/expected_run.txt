@@ -30,6 +30,11 @@ CPU usage for this session 120 seconds ( 0.03 hours ).
 
 Thank you...
 [sim_notify] SIM_NOTIFY_WEBHOOK not set -> printing only
+[sim_notify]   (no phone/web alert was sent. To send one, set it in THIS terminal, then rerun:
+[sim_notify]    Linux/macOS : export SIM_NOTIFY_WEBHOOK=https://ntfy.sh/<topic>
+[sim_notify]    PowerShell  : $env:SIM_NOTIFY_WEBHOOK="https://ntfy.sh/<topic>"
+[sim_notify]    cmd.exe     : set SIM_NOTIFY_WEBHOOK=https://ntfy.sh/<topic>
+[sim_notify]    The topic typed into the web page is for receiving only.)
 ❌ **[syn_demo/dc] FAIL**  exit=0  time=<t>
 errors=3 (NEW=1 known=2)  warnings=2
 NEW errors:

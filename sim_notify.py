@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""sim_notify: simulation-finished notifier (stdlib only, Python 3.6+). ASCII-only source. v3.1 (2026-12, package).
+"""sim_notify: simulation-finished notifier (stdlib only, Python 3.6+). ASCII-only source. v3.2 (2026-12, package).
 
   run   : python3 sim_notify.py run   --name npu_sim --log sim.log [--profile vcs] -- make sim
   watch : python3 sim_notify.py watch --name npu_sim --log sim.log [--pid 1234]
@@ -11,6 +11,8 @@
   fix   : missing log -> explicit message + exit 2 (check/triage); missing --known file -> WARNING;
           run mode infers the profile from the command name when the log has no tool banner yet
   v3.0  : --version; Windows-safe console output (non-encodable chars -> '?'), logs/lists/CSV read as UTF-8
+  v3.2  : user-test round 1: when SIM_NOTIFY_WEBHOOK is unset, say that nothing was sent and how to set it
+          (Linux/macOS export, Windows PowerShell $env:, cmd set). Judging rules unchanged.
   v3.1  : check prints the log line number of each error (L664:); triage header shows total vs shown;
           output piped into head no longer ends in a BrokenPipeError traceback
   triage: python3 sim_notify.py triage --log sim.log [--first 3 --context 5 --mask REGEX --out x.txt]
@@ -24,7 +26,7 @@ HTTPS certs: system CA bundle is auto-detected; override with SSL_CERT_FILE=<pat
 """
 import argparse, hashlib, io, json, os, re, ssl, subprocess, sys, time, urllib.request, collections
 
-VERSION = "3.1.0"
+VERSION = "3.2.0"
 ENC = dict(encoding="utf-8", errors="replace")   # v3.0: same decoding on every OS (Windows default is cp949); regexes are ASCII
 
 # ---- simulator profiles (v2: per-simulator markers; UVM summary lines and 'no error' are NOT errors) ----
@@ -170,9 +172,18 @@ def ssl_context():
                 except Exception: pass
     return ctx
 
+WEBHOOK_HINT = "\n".join([
+    "[sim_notify]   (no phone/web alert was sent. To send one, set it in THIS terminal, then rerun:",
+    "[sim_notify]    Linux/macOS : export SIM_NOTIFY_WEBHOOK=https://ntfy.sh/<topic>",
+    "[sim_notify]    PowerShell  : $env:SIM_NOTIFY_WEBHOOK=\"https://ntfy.sh/<topic>\"",
+    "[sim_notify]    cmd.exe     : set SIM_NOTIFY_WEBHOOK=https://ntfy.sh/<topic>",
+    "[sim_notify]    The topic typed into the web page is for receiving only.)"])
+
 def send(text, webhook, retries=3, channel="auto", status="FAIL"):
     if not webhook:
-        print("[sim_notify] SIM_NOTIFY_WEBHOOK not set -> printing only"); print(text); return True   # print-only is not a failure
+        print("[sim_notify] SIM_NOTIFY_WEBHOOK not set -> printing only")
+        print(WEBHOOK_HINT)   # v3.2 (user test U3/T6): say that nothing was sent and how to set it
+        print(text); return True   # print-only is not a failure
     ch = detect_channel(webhook, channel)
     req = build_request(text, webhook, ch, status)
     ctx = ssl_context() if webhook.startswith("https") else None

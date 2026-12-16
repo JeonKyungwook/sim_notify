@@ -1,4 +1,4 @@
-# sim_notify — 시뮬레이션·합성이 끝나면 판정해서 알려 주는 알리미 (v3.1)
+# sim_notify — 시뮬레이션·합성이 끝나면 판정해서 알려 주는 알리미 (v3.2)
 
 긴 EDA 작업(VCS·Xcelium 시뮬레이션, Design Compiler 합성)이 끝나면 **로그를 규칙으로 판정**해서
 휴대폰·데스크탑으로 **알림 1건**을 보냅니다. 터미널을 지켜보거나 수천 줄짜리 로그를 직접 열어
@@ -60,13 +60,15 @@ NEW errors:
 
 ZIP으로 받았다면 먼저 풉니다. `unzip`이 없으면(예: Ubuntu·WSL 기본 설치) Python으로 풀 수 있습니다.
 ```sh
-unzip sim_notify_v3.1.zip                         # 또는: python3 -m zipfile -e sim_notify_v3.1.zip .
+unzip sim_notify_v3.2.zip                         # 또는: python3 -m zipfile -e sim_notify_v3.2.zip .
                                                   # Windows: 탐색기에서 '압축 풀기' 또는 PowerShell Expand-Archive
 ```
 
 ```sh
-cd sim_notify_v3.1                  # ZIP이면 이 이름, git clone이면 sim_notify
-python sim_notify.py --version      # -> sim_notify 3.1.0
+cd sim_notify_v3.2                  # ZIP이면 이 이름, git clone이면 sim_notify
+                                    # Windows '압축 풀기'는 sim_notify_v3.2\sim_notify_v3.2\ 처럼 한 번 더 감쌀 수 있음:
+                                    # dir(Windows) / ls 로 sim_notify.py 가 보이는 폴더인지 먼저 확인
+python sim_notify.py --version      # -> sim_notify 3.2.0
 
 # ① 판정만 하기 (아무것도 보내지 않음)
 python sim_notify.py check --log examples/01_sim_pass/sim.log
